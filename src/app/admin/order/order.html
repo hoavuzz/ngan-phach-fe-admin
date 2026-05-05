@@ -1,0 +1,778 @@
+<div class="min-h-screen bg-gray-50">
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- TOPBAR                                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="bg-white shadow-sm px-6 py-4 flex justify-between items-center sticky top-0 z-10">
+    <div>
+      <h2 class="text-2xl font-bold text-gray-800">Quản Lý Đơn Hàng</h2>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Tổng <span class="font-semibold text-red-600">{{ total }}</span> đơn hàng
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      <button (click)="exportCSV()"
+              class="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm hover:bg-gray-50 transition-colors flex items-center gap-2">
+        📥 Xuất CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="p-6 space-y-5">
+
+    <!-- ── STATS CARDS ── -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-500 cursor-pointer col-span-1 min-w-0"
+           (click)="filter.trangThai=''; onSearch()">
+        <div class="text-xl font-bold text-blue-700">{{ stats.total }}</div>
+        <div class="text-xs text-gray-500 mt-1">Tổng đơn</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-yellow-400 cursor-pointer"
+           (click)="filter.trangThai='cho_xac_nhan'; onSearch()">
+        <div class="text-xl font-bold text-yellow-600">{{ stats.choXacNhan }}</div>
+        <div class="text-xs text-gray-500 mt-1">Chờ xác nhận</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-purple-400 cursor-pointer"
+           (click)="filter.trangThai='dang_giao'; onSearch()">
+        <div class="text-xl font-bold text-purple-700">{{ stats.dangGiao }}</div>
+        <div class="text-xs text-gray-500 mt-1">Đang giao</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-emerald-500 cursor-pointer"
+           (click)="filter.trangThai='da_giao'; onSearch()">
+        <div class="text-xl font-bold text-emerald-700">{{ stats.daGiao }}</div>
+        <div class="text-xs text-gray-500 mt-1">Đã giao</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-red-400 cursor-pointer"
+           (click)="filter.trangThai='da_huy'; onSearch()">
+        <div class="text-xl font-bold text-red-600">{{ stats.daHuy }}</div>
+        <div class="text-xs text-gray-500 mt-1">Đã huỷ</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-orange-400 cursor-pointer"
+           (click)="filter.trangThaiThanhToan='chua_thanh_toan'; onSearch()">
+        <div class="text-xl font-bold text-orange-600">{{ stats.choThanhToan }}</div>
+        <div class="text-xs text-gray-500 mt-1">Chưa thanh toán</div>
+      </div>
+      <!-- Thêm sau card choThanhToan -->
+<div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-emerald-500 cursor-pointer"
+     (click)="filter.trangThaiThanhToan='da_thanh_toan'; onSearch()">
+  <div class="text-xl font-bold text-emerald-700">{{ stats.daThanhToan }}</div>
+  <div class="text-xs text-gray-500 mt-1">Đã thanh toán</div>
+</div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-green-500 col-span-1">
+        <div class="text-sm font-bold text-green-700 leading-tight">{{ formatCurrency(stats.doanhThu) }}</div>
+        <div class="text-xs text-gray-500 mt-1">Doanh thu</div>
+      </div>
+    </div>
+
+    <!-- ── FILTER BAR ── -->
+    <div class="bg-white rounded-xl shadow-sm p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+
+        <!-- Tìm kiếm -->
+        <div class="lg:col-span-2 relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+          <input [(ngModel)]="filter.tuKhoa"
+                 (ngModelChange)="onSearchDebounce()"
+                 (keyup.enter)="onSearch()"
+                 placeholder="Tìm mã đơn, tên, email, SĐT..."
+                 class="w-full border border-gray-200 rounded-lg pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+
+        <!-- Trạng thái đơn -->
+       <!-- Trạng thái đơn -->
+<select [(ngModel)]="filter.trangThai" (change)="onSearch()"
+        class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+  <option value="">Tất cả trạng thái</option>
+  <option *ngFor="let t of dsTrangThai" [value]="t.value">{{ t.icon }} {{ t.label }}</option>
+</select>
+
+        <!-- Thanh toán -->
+        <select [(ngModel)]="filter.trangThaiThanhToan" (change)="onSearch()"
+                class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+          <option value="">Tất cả thanh toán</option>
+          <option *ngFor="let t of dsThanhToan" [value]="t.value">{{ t.icon }} {{ t.label }}</option>
+        </select>
+
+        <!-- Phương thức -->
+        <select [(ngModel)]="filter.phuongThucThanhToan" (change)="onSearch()"
+                class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+          <option value="">Tất cả phương thức</option>
+          <option *ngFor="let t of dsPhuongThuc" [value]="t.value">{{ t.label }}</option>
+        </select>
+
+      </div>
+
+      <!-- Date range -->
+      <div class="flex flex-wrap items-center gap-3 mt-4">
+        <div class="flex items-center gap-2">
+          <input [(ngModel)]="filter.tuNgay" type="date" (change)="onSearch()"
+                 class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+          <span class="text-gray-400 text-sm">→</span>
+          <input [(ngModel)]="filter.denNgay" type="date" (change)="onSearch()"
+                 class="border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+        <div class="flex gap-1.5">
+          <button (click)="setDateFilter('today')"
+                  class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600 transition-colors">
+            Hôm nay
+          </button>
+          <button (click)="setDateFilter('week')"
+                  class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600 transition-colors">
+            Tuần này
+          </button>
+          <button (click)="setDateFilter('month')"
+                  class="text-xs px-2.5 py-1.5 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600 transition-colors">
+            Tháng này
+          </button>
+        </div>
+        <button (click)="resetFilter()"
+                class="text-sm text-gray-500 hover:text-red-600 transition-colors ml-auto flex items-center gap-1">
+          🔄 Đặt lại
+        </button>
+      </div>
+
+      <!-- Items per page -->
+      <div class="flex items-center gap-2 text-sm text-gray-500 mt-3 pt-3 border-t border-gray-100">
+        <span>Hiển thị:</span>
+        <select [(ngModel)]="gioiHan" (change)="changeLimit(+$any($event.target).value)"
+                class="border border-gray-200 rounded-lg px-2 py-1 text-sm focus:outline-none">
+          <option [value]="10">10</option>
+          <option [value]="20">20</option>
+          <option [value]="50">50</option>
+          <option [value]="100">100</option>
+        </select>
+        <span>/ trang</span>
+      </div>
+    </div>
+
+    <!-- ── BULK ACTION BAR ── -->
+    <div *ngIf="selectedCount > 0"
+         class="bg-blue-50 border border-blue-200 rounded-xl px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <span class="text-sm font-medium text-blue-700">
+        Đã chọn <strong>{{ selectedCount }}</strong> đơn hàng
+      </span>
+      <div class="flex flex-wrap items-center gap-2">
+        <button (click)="openBulkConfirm('da_xac_nhan')"
+                class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-blue-700 transition-colors">
+          ✅ Xác nhận
+        </button>
+        <button (click)="openBulkConfirm('dang_dong_goi')"
+                class="bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-indigo-600 transition-colors">
+          📦 Đóng gói
+        </button>
+        <button (click)="openBulkConfirm('dang_giao')"
+                class="bg-purple-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-purple-700 transition-colors">
+          🚚 Giao hàng
+        </button>
+        <button (click)="openBulkConfirm('da_giao')"
+                class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-emerald-700 transition-colors">
+          🎉 Đã giao
+        </button>
+        <button (click)="openBulkConfirm('da_huy')"
+                class="bg-red-600 text-white px-3 py-1.5 rounded-lg text-xs hover:bg-red-700 transition-colors">
+          ❌ Huỷ đơn
+        </button>
+        <button (click)="clearSelection()"
+                class="border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-xs hover:bg-gray-50">
+          Bỏ chọn
+        </button>
+      </div>
+    </div>
+
+    <!-- ── TABLE ── -->
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+
+      <!-- Loading skeleton -->
+      <div *ngIf="loading" class="p-6 space-y-4">
+        <div *ngFor="let i of [1,2,3,4,5]"
+             class="animate-pulse flex items-center gap-4 border-b pb-4">
+          <div class="w-5 h-5 bg-gray-200 rounded flex-shrink-0"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 bg-gray-200 rounded w-1/4"></div>
+            <div class="h-3 bg-gray-100 rounded w-1/3"></div>
+          </div>
+          <div class="h-4 bg-gray-200 rounded w-24"></div>
+          <div class="h-6 bg-gray-200 rounded-full w-28"></div>
+          <div class="h-6 bg-gray-100 rounded-full w-24"></div>
+          <div class="h-8 bg-gray-100 rounded w-16"></div>
+        </div>
+      </div>
+
+      <!-- Empty -->
+      <div *ngIf="!loading && orders.length === 0"
+           class="text-center py-20 text-gray-400">
+        <div class="text-6xl mb-4">📭</div>
+        <div class="text-lg font-medium">Không tìm thấy đơn hàng nào</div>
+        <div class="text-sm mt-2">Thử thay đổi bộ lọc hoặc khoảng thời gian</div>
+      </div>
+
+      <!-- Table -->
+      <div *ngIf="!loading && orders.length > 0" class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th class="px-4 py-3 w-10">
+                <input type="checkbox" [(ngModel)]="selectAll" (change)="toggleSelectAll()"
+                       class="rounded border-gray-300 text-red-600 focus:ring-red-300">
+              </th>
+              <th class="text-left px-4 py-3 text-gray-500 font-medium">
+                <button (click)="setSort('id')" class="flex items-center gap-1 hover:text-gray-800 transition-colors">
+                  Mã đơn <span class="text-gray-300">{{ getSortIcon('id') }}</span>
+                </button>
+              </th>
+              <th class="text-left px-4 py-3 text-gray-500 font-medium hidden md:table-cell">Khách hàng</th>
+              <th class="text-right px-4 py-3 text-gray-500 font-medium">
+                <button (click)="setSort('tongTien')" class="flex items-center gap-1 hover:text-gray-800 ml-auto transition-colors">
+                  Tổng tiền <span class="text-gray-300">{{ getSortIcon('tongTien') }}</span>
+                </button>
+              </th>
+              <th class="text-center px-4 py-3 text-gray-500 font-medium">Trạng thái</th>
+              <th class="text-center px-4 py-3 text-gray-500 font-medium hidden sm:table-cell">Thanh toán</th>
+              <th class="text-left px-4 py-3 text-gray-500 font-medium hidden lg:table-cell">
+                <button (click)="setSort('ngayDatHang')" class="flex items-center gap-1 hover:text-gray-800 transition-colors">
+                  Ngày đặt <span class="text-gray-300">{{ getSortIcon('ngayDatHang') }}</span>
+                </button>
+              </th>
+              <th class="text-center px-4 py-3 text-gray-500 font-medium">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let order of orders; trackBy: trackById"
+                class="border-b border-gray-100 hover:bg-gray-50/70 transition-colors"
+                [class.bg-blue-50]="isSelected(order.id)"
+                [class.bg-red-50]="order.trangThai === 'da_huy'">
+
+              <!-- Checkbox -->
+              <td class="px-4 py-4">
+                <input type="checkbox" [checked]="isSelected(order.id)" (change)="toggleSelect(order.id)"
+                       class="rounded border-gray-300 text-red-600 focus:ring-red-300">
+              </td>
+
+              <!-- Mã đơn -->
+              <td class="px-4 py-4">
+                <div class="font-bold text-gray-800">#{{ order.id }}</div>
+                <div class="text-xs text-gray-400 font-mono mt-0.5">{{ order.maDonHang }}</div>
+                <div class="text-xs text-gray-400 mt-0.5">
+                  {{ order.don_hang_chi_tiets?.length ?? 0 }} sản phẩm
+                </div>
+              </td>
+
+              <!-- Khách hàng -->
+              <td class="px-4 py-4 hidden md:table-cell">
+                <div class="font-medium text-gray-700">{{ order.nguoidung?.hoTen ?? 'Khách vãng lai' }}</div>
+                <div class="text-xs text-gray-400 mt-0.5">{{ order.nguoidung?.email }}</div>
+                <div class="text-xs text-gray-400">{{ order.nguoidung?.soDienThoai }}</div>
+              </td>
+
+              <!-- Tổng tiền -->
+              <td class="px-4 py-4 text-right">
+                <div class="font-bold text-red-600 whitespace-nowrap">{{ formatCurrency(order.tongTien) }}</div>
+                <div *ngIf="order.phuongThucThanhToan" class="text-xs text-gray-400 mt-0.5 whitespace-nowrap">
+                  {{ order.phuongThucThanhToan?.toUpperCase() }}
+                </div>
+              </td>
+
+              <!-- Trạng thái đơn — quick edit -->
+              <td class="px-4 py-4 text-center">
+                <ng-container *ngIf="quickStatusOrderId === order.id; else statusBadge">
+                  <div class="flex flex-col gap-1 items-center">
+                   <select [(ngModel)]="quickStatusValue"
+        class="border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-red-300 w-32">
+  <option *ngFor="let t of getAvailableTrangThai(order)" [value]="t.value">
+    {{ t.value === order.trangThai ? '📍 ' : '' }}{{ t.icon }} {{ t.label }}
+  </option>
+</select>
+                    <div class="flex gap-1">
+                      <button (click)="saveQuickStatus(order)" class="text-emerald-600 hover:text-emerald-700 text-sm px-1">✓</button>
+                      <button (click)="cancelQuickStatus()" class="text-gray-400 hover:text-gray-600 text-sm px-1">✕</button>
+                    </div>
+                  </div>
+                </ng-container>
+                <ng-template #statusBadge>
+                  <button (click)="openQuickStatus(order)"
+                          class="px-2.5 py-1 rounded-full text-xs font-medium transition-all hover:opacity-80 cursor-pointer whitespace-nowrap"
+                          [ngClass]="getTrangThaiInfo(order.trangThai).color"
+                          title="Click để thay đổi trạng thái">
+                    {{ getTrangThaiInfo(order.trangThai).icon }} {{ getTrangThaiInfo(order.trangThai).label }}
+                  </button>
+                </ng-template>
+              </td>
+
+              <!-- Thanh toán -->
+              <td class="px-4 py-4 text-center hidden sm:table-cell">
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap"
+                      [ngClass]="getThanhToanInfo(order.trangThaiThanhToan).color">
+                  {{ getThanhToanInfo(order.trangThaiThanhToan).icon }} {{ getThanhToanInfo(order.trangThaiThanhToan).label }}
+                </span>
+              </td>
+
+              <!-- Ngày đặt -->
+              <td class="px-4 py-4 text-xs text-gray-500 hidden lg:table-cell">
+                <div>{{ formatDate(order.ngayDatHang) }}</div>
+                <div class="text-gray-400 mt-0.5">{{ formatDateRelative(order.ngayDatHang) }}</div>
+              </td>
+
+              <!-- Thao tác -->
+              <td class="px-4 py-4">
+                <div class="flex items-center justify-center gap-1">
+                  <button (click)="openDetail(order.id)"
+                          class="bg-red-50 text-red-700 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-red-100 transition-colors whitespace-nowrap">
+                    🔍 Chi tiết
+                  </button>
+                </div>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── PAGINATION ── -->
+      <div *ngIf="!loading && total > 0"
+           class="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-gray-100 gap-3">
+        <div class="text-sm text-gray-500">
+          Hiển thị
+          <span class="font-medium">{{ (trang - 1) * gioiHan + 1 }}</span>–<span class="font-medium">{{ trang * gioiHan > total ? total : trang * gioiHan }}</span>
+          trong <span class="font-semibold text-gray-700">{{ total }}</span> đơn hàng
+        </div>
+        <div *ngIf="totalPages > 1" class="flex items-center gap-1">
+          <button (click)="changePage(1)" [disabled]="trang === 1"
+                  class="px-2.5 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">«</button>
+          <button (click)="changePage(trang - 1)" [disabled]="trang === 1"
+                  class="px-3 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">‹</button>
+          <button *ngFor="let pg of pages" (click)="changePage(pg)"
+                  [ngClass]="pg === trang ? 'bg-red-700 text-white border-red-700 shadow-sm' : 'border-gray-200 hover:bg-gray-50 text-gray-700'"
+                  class="px-3 py-1.5 rounded-lg text-sm border transition-colors font-medium">{{ pg }}</button>
+          <button (click)="changePage(trang + 1)" [disabled]="trang === totalPages"
+                  class="px-3 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">›</button>
+          <button (click)="changePage(totalPages)" [disabled]="trang === totalPages"
+                  class="px-2.5 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">»</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL CHI TIẾT ĐƠN HÀNG                                   -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showDetail"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.55)" (click.self)="closeDetail()">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[94vh] flex flex-col">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100 flex-shrink-0">
+      <div>
+        <h3 class="text-lg font-bold text-gray-800">Chi Tiết Đơn Hàng</h3>
+        <div *ngIf="selectedOrder" class="flex items-center gap-2 mt-0.5">
+          <span class="text-sm text-gray-500">#{{ selectedOrder.id }} — {{ selectedOrder.maDonHang }}</span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="getTrangThaiInfo(selectedOrder.trangThai).color">
+            {{ getTrangThaiInfo(selectedOrder.trangThai).icon }} {{ getTrangThaiInfo(selectedOrder.trangThai).label }}
+          </span>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button *ngIf="selectedOrder" (click)="printInvoice()"
+                class="border border-gray-300 text-gray-600 px-3 py-1.5 rounded-lg text-sm hover:bg-gray-50 transition-colors flex items-center gap-1">
+          🖨 In hoá đơn
+        </button>
+        <button (click)="closeDetail()"
+                class="text-gray-400 hover:text-gray-600 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">×</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loadingDetail" class="flex-1 flex items-center justify-center">
+      <div class="text-center">
+        <div class="animate-spin text-5xl mb-4">⏳</div>
+        <div class="text-gray-400 text-sm">Đang tải chi tiết đơn hàng...</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div *ngIf="!loadingDetail && selectedOrder" class="flex-1 overflow-y-auto p-6 space-y-6">
+
+      <!-- ── PROGRESS BAR TRẠNG THÁI ── -->
+      <div *ngIf="!isHuyDon(selectedOrder)"
+           class="bg-gray-50 rounded-xl p-4">
+        <div class="flex items-center justify-between relative">
+          <!-- Line nền -->
+          <div class="absolute left-0 right-0 top-4 h-1 bg-gray-200 mx-8 z-0"></div>
+          <!-- Line progress -->
+          <div class="absolute left-0 top-4 h-1 bg-emerald-500 mx-8 z-0 transition-all"
+               [style.width]="(getCurrentStep(selectedOrder.trangThai) / (statusFlow.length - 1) * 100) + '%'"></div>
+
+          <div *ngFor="let step of [
+            {val:'cho_xac_nhan',  label:'Chờ XN',   icon:'🕐'},
+            {val:'da_xac_nhan',   label:'Xác nhận', icon:'✅'},
+            {val:'dang_dong_goi', label:'Đóng gói', icon:'📦'},
+            {val:'dang_giao',     label:'Giao hàng',icon:'🚚'},
+            {val:'da_giao',       label:'Đã giao',  icon:'🎉'}
+          ]" class="flex flex-col items-center z-10">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all"
+                 [ngClass]="isStepDone(selectedOrder.trangThai, step.val)
+                   ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm'
+                   : 'bg-white border-gray-300 text-gray-400'">
+              {{ isStepDone(selectedOrder.trangThai, step.val) ? '✓' : step.icon }}
+            </div>
+            <div class="text-xs mt-1.5 font-medium"
+                 [ngClass]="isStepDone(selectedOrder.trangThai, step.val) ? 'text-emerald-600' : 'text-gray-400'">
+              {{ step.label }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Đã huỷ / Hoàn trả -->
+      <div *ngIf="isHuyDon(selectedOrder)"
+           class="rounded-xl p-4 flex items-center gap-3"
+           [ngClass]="selectedOrder.trangThai === 'da_huy' ? 'bg-red-50 border border-red-200' : 'bg-orange-50 border border-orange-200'">
+        <span class="text-3xl">{{ selectedOrder.trangThai === 'da_huy' ? '❌' : '↩️' }}</span>
+        <div>
+          <div class="font-semibold" [ngClass]="selectedOrder.trangThai === 'da_huy' ? 'text-red-700' : 'text-orange-700'">
+            Đơn hàng {{ selectedOrder.trangThai === 'da_huy' ? 'đã bị huỷ' : 'đang hoàn trả' }}
+          </div>
+          <div class="text-xs mt-0.5" [ngClass]="selectedOrder.trangThai === 'da_huy' ? 'text-red-500' : 'text-orange-500'">
+            Tồn kho đã được hoàn lại tự động.
+          </div>
+        </div>
+      </div>
+
+      <!-- ── THÔNG TIN KHÁCH + ĐỊA CHỈ ── -->
+      <div class="grid md:grid-cols-2 gap-4">
+
+        <div class="bg-gray-50 rounded-xl p-4 space-y-2">
+          <h4 class="font-semibold text-gray-700 text-sm mb-3 flex items-center gap-2">
+            👤 Thông tin khách hàng
+          </h4>
+          <div class="space-y-1.5">
+            <div class="text-sm flex gap-2">
+              <span class="text-gray-400 w-16 flex-shrink-0">Họ tên:</span>
+              <span class="font-medium text-gray-800">{{ selectedOrder.nguoidung?.hoTen ?? 'Khách vãng lai' }}</span>
+            </div>
+            <div class="text-sm flex gap-2">
+              <span class="text-gray-400 w-16 flex-shrink-0">Email:</span>
+              <span class="text-gray-700">{{ selectedOrder.nguoidung?.email ?? '—' }}</span>
+            </div>
+            <div class="text-sm flex gap-2">
+              <span class="text-gray-400 w-16 flex-shrink-0">SĐT:</span>
+              <span class="text-gray-700">{{ selectedOrder.nguoidung?.soDienThoai ?? '—' }}</span>
+            </div>
+            <div class="text-sm flex gap-2">
+              <span class="text-gray-400 w-16 flex-shrink-0">Ngày đặt:</span>
+              <span class="text-gray-700">{{ formatDate(selectedOrder.ngayDatHang) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 rounded-xl p-4 space-y-2">
+          <h4 class="font-semibold text-gray-700 text-sm mb-3 flex items-center gap-2">
+            📦 Địa chỉ giao hàng
+          </h4>
+          <div *ngIf="selectedOrder.diachigiaohang; else noAddr" class="space-y-1.5">
+            <div class="text-sm flex gap-2">
+              <span class="text-gray-400 w-24 flex-shrink-0">Người nhận:</span>
+              <span class="font-medium text-gray-800">{{ selectedOrder.diachigiaohang.hoTenNguoiNhan }}</span>
+            </div>
+            <div class="text-sm flex gap-2">
+              <span class="text-gray-400 w-24 flex-shrink-0">SĐT:</span>
+              <span class="text-gray-700">{{ selectedOrder.diachigiaohang.soDienThoai }}</span>
+            </div>
+            <div class="text-sm flex gap-2">
+              <span class="text-gray-400 w-24 flex-shrink-0">Địa chỉ:</span>
+              <span class="text-gray-700">
+                {{ selectedOrder.diachigiaohang.diaChiCuThe }},
+                {{ selectedOrder.diachigiaohang.phuongXa }},
+                {{ selectedOrder.diachigiaohang.quanHuyen }},
+                {{ selectedOrder.diachigiaohang.tinhThanh }}
+              </span>
+            </div>
+          </div>
+          <ng-template #noAddr>
+            <div class="text-sm text-gray-400 italic">Không có thông tin địa chỉ</div>
+          </ng-template>
+        </div>
+
+      </div>
+
+      <!-- ── SẢN PHẨM ── -->
+      <div>
+        <h4 class="font-semibold text-gray-700 text-sm mb-3">🎵 Sản phẩm đặt hàng</h4>
+        <div class="border border-gray-200 rounded-xl overflow-hidden">
+          <div *ngIf="!(selectedOrder.don_hang_chi_tiets?.length)" class="p-4 text-sm text-gray-400 italic">
+            ChÆ°a cÃ³ dá»¯ liá»‡u chi tiáº¿t sáº£n pháº©m cho Ä‘Æ¡n hÃ ng nÃ y.
+          </div>
+          <div *ngFor="let ct of selectedOrder.don_hang_chi_tiets; let last = last"
+               class="flex items-center gap-4 p-4"
+               [class.border-b]="!last" [class.border-gray-100]="!last">
+            <img [src]="getAnhSanPham(ct)" (error)="onImageError($event)"
+                 class="w-14 h-14 rounded-lg object-cover flex-shrink-0 border border-gray-200">
+            <div class="flex-1 min-w-0">
+              <div class="font-medium text-gray-800 text-sm">
+                {{ ct.sanpham_bienthe?.sanpham?.tenSanPham ?? 'Sản phẩm' }}
+              </div>
+              <div class="text-xs text-gray-400 mt-0.5">
+                Biến thể: {{ ct.sanpham_bienthe?.tenBienThe ?? ct.sanpham_bienthe?.maBienThe ?? '—' }}
+              </div>
+              <div class="text-xs text-gray-400">
+                Đơn giá: <span class="text-red-600 font-medium">{{ formatCurrency(ct.donGia) }}</span>
+              </div>
+            </div>
+            <div class="text-right flex-shrink-0">
+              <div class="text-sm font-semibold text-gray-700">× {{ ct.soLuong }}</div>
+              <div class="text-sm font-bold text-red-600 mt-0.5">{{ formatCurrency(ct.thanhTien) }}</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tổng cộng -->
+        <div class="mt-3 bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
+          <div class="flex justify-between text-gray-500">
+            <span>Tạm tính</span>
+            <span>{{ formatCurrency(selectedOrder.tongTienHang ?? selectedOrder.tongTien) }}</span>
+          </div>
+          <div *ngIf="selectedOrder.phiVanChuyen" class="flex justify-between text-gray-500">
+            <span>Phí vận chuyển</span>
+            <span>{{ formatCurrency(selectedOrder.phiVanChuyen) }}</span>
+          </div>
+          <div *ngIf="selectedOrder.soTienGiam" class="flex justify-between text-emerald-600">
+            <span>Giảm giá {{ selectedOrder.magiamgia?.maMGG ? '(' + selectedOrder.magiamgia.maMGG + ')' : '' }}</span>
+            <span>-{{ formatCurrency(selectedOrder.soTienGiam) }}</span>
+          </div>
+          <div class="flex justify-between font-bold text-base text-red-600 pt-2 border-t border-gray-200">
+            <span>Tổng cộng</span>
+            <span>{{ formatCurrency(selectedOrder.tongTien) }}</span>
+          </div>
+          <div class="flex justify-between text-gray-500 text-xs">
+            <span>Phương thức thanh toán</span>
+            <span class="uppercase font-medium">{{ selectedOrder.phuongThucThanhToan ?? '—' }}</span>
+          </div>
+          <div *ngIf="selectedOrder.maGiaoDich" class="flex justify-between text-gray-500 text-xs">
+            <span>Mã giao dịch</span>
+            <span class="font-mono">{{ selectedOrder.maGiaoDich }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CẬP NHẬT TRẠNG THÁI ĐƠN ── -->
+      <div class="bg-amber-50 rounded-xl p-4 border border-amber-200">
+        <h4 class="font-semibold text-gray-700 text-sm mb-3">🔄 Cập nhật trạng thái đơn hàng</h4>
+        <div class="flex gap-3 items-start flex-wrap">
+         <select [(ngModel)]="newTrangThai"
+        class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-300 flex-1 min-w-[180px]">
+  <option *ngFor="let t of availableTrangThai" [value]="t.value">
+    {{ t.value === selectedOrder.trangThai ? '📍 ' : '' }}{{ t.icon }} {{ t.label }}
+  </option>
+</select>
+<div *ngIf="nextTrangThai" class="w-full mt-2 flex items-center gap-2 text-xs text-amber-700">
+  <span>👉 Bước tiếp theo:</span>
+  <button (click)="newTrangThai = nextTrangThai!.value"
+          class="px-2.5 py-1 rounded-full font-semibold border border-amber-300 hover:bg-amber-100 transition-colors"
+          [ngClass]="nextTrangThai!.color">
+    {{ nextTrangThai!.icon }} {{ nextTrangThai!.label }}
+  </button>
+</div>
+          <div class="flex gap-2">
+            <button (click)="confirmUpdateTrangThai()"
+                    [disabled]="loadingUpdate || newTrangThai === selectedOrder.trangThai"
+                    class="bg-amber-500 text-white px-5 py-2 rounded-lg text-sm hover:bg-amber-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+              <span *ngIf="loadingUpdate" class="animate-spin">⏳</span>
+              Lưu trạng thái
+            </button>
+            <button *ngIf="!isHuyDon(selectedOrder)" (click)="huyDon()"
+                    class="bg-red-100 text-red-700 px-4 py-2 rounded-lg text-sm hover:bg-red-200 transition-colors">
+              ❌ Huỷ đơn
+            </button>
+          </div>
+        </div>
+        <p class="text-xs text-amber-600 mt-2">
+          ⚠️ Chuyển sang <strong>Đã giao</strong> sẽ tự động đánh dấu đã thanh toán.
+          Chuyển sang <strong>Đã huỷ</strong> sẽ hoàn lại tồn kho sản phẩm.
+        </p>
+      </div>
+
+      <!-- ── CẬP NHẬT THANH TOÁN ── -->
+      <div class="bg-blue-50 rounded-xl p-4 border border-blue-200">
+        <h4 class="font-semibold text-gray-700 text-sm mb-3">💳 Cập nhật thanh toán</h4>
+        <div class="grid sm:grid-cols-3 gap-3">
+          <select [(ngModel)]="newTrangThaiThanhToan"
+                  class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+            <option *ngFor="let t of dsThanhToan" [value]="t.value">{{ t.icon }} {{ t.label }}</option>
+          </select>
+          <input [(ngModel)]="newMaGiaoDich"
+                 placeholder="Mã giao dịch (nếu có)"
+                 class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300">
+          <button (click)="confirmUpdateThanhToan()"
+                  [disabled]="loadingUpdate"
+                  class="bg-blue-600 text-white px-5 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors disabled:opacity-50 flex items-center gap-2 justify-center">
+            <span *ngIf="loadingUpdate" class="animate-spin">⏳</span>
+            Lưu thanh toán
+          </button>
+        </div>
+      </div>
+
+      <!-- ── GHI CHÚ ADMIN ── -->
+      <div class="bg-gray-50 rounded-xl p-4 border border-gray-200">
+        <h4 class="font-semibold text-gray-700 text-sm mb-3">📝 Ghi chú nội bộ (admin)</h4>
+        <textarea [(ngModel)]="newGhiChuAdmin" rows="3"
+                  placeholder="Ghi chú nội bộ, khách hàng không thấy..."
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-gray-300 resize-none"></textarea>
+        <div class="flex items-center justify-between mt-2">
+          <div *ngIf="selectedOrder.ghiChu" class="text-xs text-gray-500">
+            💬 Ghi chú khách: <em>"{{ selectedOrder.ghiChu }}"</em>
+          </div>
+          <button (click)="saveGhiChuAdmin()" [disabled]="loadingUpdate"
+                  class="ml-auto bg-gray-700 text-white px-4 py-1.5 rounded-lg text-xs hover:bg-gray-800 transition-colors flex items-center gap-1.5 disabled:opacity-50">
+            <span *ngIf="loadingUpdate" class="animate-spin">⏳</span>
+            Lưu ghi chú
+          </button>
+        </div>
+      </div>
+
+      <!-- ── LỊCH SỬ TRẠNG THÁI (Timeline) ── -->
+      <div *ngIf="orderTimeline.length > 0">
+        <h4 class="font-semibold text-gray-700 text-sm mb-3">📋 Lịch sử trạng thái</h4>
+        <div class="space-y-3">
+          <div *ngFor="let step of orderTimeline; let last = last"
+               class="flex gap-3">
+            <div class="flex flex-col items-center">
+              <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm"
+                   [ngClass]="getTrangThaiInfo(step.trangThai).color">
+                {{ getTrangThaiInfo(step.trangThai).icon }}
+              </div>
+              <div *ngIf="!last" class="w-0.5 h-6 bg-gray-200 mt-1"></div>
+            </div>
+            <div class="pb-3">
+              <div class="text-sm font-medium text-gray-800">{{ getTrangThaiInfo(step.trangThai).label }}</div>
+              <div class="text-xs text-gray-400 mt-0.5">{{ formatDate(step.thoiGian) }}</div>
+              <div *ngIf="step.ghiChu" class="text-xs text-gray-500 mt-1 italic">{{ step.ghiChu }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── MÃ GIẢM GIÁ ── -->
+      <div *ngIf="selectedOrder.magiamgia"
+           class="bg-green-50 rounded-xl p-4 border border-green-200">
+        <h4 class="font-semibold text-gray-700 text-sm mb-2">🎟 Mã giảm giá đã dùng</h4>
+        <div class="flex items-center gap-3">
+          <span class="font-mono font-bold text-green-700 bg-green-100 px-3 py-1 rounded-lg">
+            {{ selectedOrder.magiamgia?.maMGG }}
+          </span>
+          <span class="text-sm text-green-600">
+            Giảm: {{ formatCurrency(selectedOrder.soTienGiam) }}
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-between items-center flex-shrink-0">
+      <div *ngIf="selectedOrder" class="text-xs text-gray-400">
+        Đặt hàng lúc {{ formatDate(selectedOrder.ngayDatHang) }}
+      </div>
+      <button (click)="closeDetail()"
+              class="px-6 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+        Đóng
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- CONFIRM THAY ĐỔI TRẠNG THÁI                              -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showConfirmStatus"
+     class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.5)">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 text-center">
+    <div class="text-5xl mb-4">
+      {{ pendingStatusAction === 'order' ? '🔄' : '💳' }}
+    </div>
+    <h3 class="text-lg font-bold text-gray-800 mb-2">
+      Xác nhận {{ pendingStatusAction === 'order' ? 'đổi trạng thái đơn' : 'cập nhật thanh toán' }}?
+    </h3>
+    <div *ngIf="pendingStatusAction === 'order'" class="text-sm text-gray-500 mb-4">
+      Chuyển sang:
+      <span class="font-semibold px-2 py-0.5 rounded-full text-xs"
+            [ngClass]="getTrangThaiInfo(newTrangThai).color">
+        {{ getTrangThaiInfo(newTrangThai).icon }} {{ getTrangThaiInfo(newTrangThai).label }}
+      </span>
+      <div *ngIf="newTrangThai === 'da_huy'" class="mt-2 text-red-500 text-xs">
+        ⚠️ Tồn kho sản phẩm sẽ được hoàn lại!
+      </div>
+      <div *ngIf="newTrangThai === 'da_giao'" class="mt-2 text-emerald-600 text-xs">
+        ✅ Sẽ tự động đánh dấu đã thanh toán!
+      </div>
+    </div>
+    <div *ngIf="pendingStatusAction === 'payment'" class="text-sm text-gray-500 mb-4">
+      Chuyển sang:
+      <span class="font-semibold px-2 py-0.5 rounded-full text-xs"
+            [ngClass]="getThanhToanInfo(newTrangThaiThanhToan).color">
+        {{ getThanhToanInfo(newTrangThaiThanhToan).icon }} {{ getThanhToanInfo(newTrangThaiThanhToan).label }}
+      </span>
+    </div>
+    <div class="flex gap-3 justify-center">
+      <button (click)="cancelConfirmStatus()"
+              class="px-5 py-2.5 border border-gray-300 text-gray-600 rounded-xl text-sm hover:bg-gray-50">
+        Huỷ
+      </button>
+      <button (click)="doConfirmStatus()"
+              class="px-5 py-2.5 bg-red-700 text-white rounded-xl text-sm hover:bg-red-800 transition-colors">
+        Xác nhận
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- CONFIRM BULK ACTION                                       -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showBulkConfirm"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.5)">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 text-center">
+    <div class="text-5xl mb-4">{{ getTrangThaiInfo(bulkAction).icon }}</div>
+    <h3 class="text-lg font-bold text-gray-800 mb-2">
+      {{ getBulkActionLabel(bulkAction) }} {{ selectedCount }} đơn hàng?
+    </h3>
+    <p class="text-sm text-gray-500 mb-2">
+      Bạn có chắc muốn chuyển {{ selectedCount }} đơn hàng đã chọn sang
+      <strong>{{ getTrangThaiInfo(bulkAction).label }}</strong>?
+    </p>
+    <p *ngIf="bulkAction === 'da_huy'" class="text-xs text-red-500 mb-4">
+      ⚠️ Tồn kho sẽ được hoàn lại cho tất cả đơn bị huỷ.
+    </p>
+    <div class="flex gap-3 justify-center mt-4">
+      <button (click)="cancelBulkConfirm()"
+              class="px-5 py-2.5 border border-gray-300 text-gray-600 rounded-xl text-sm hover:bg-gray-50">
+        Huỷ
+      </button>
+      <button (click)="doBulkAction()" [disabled]="loadingBulk"
+              class="px-5 py-2.5 bg-red-700 text-white rounded-xl text-sm hover:bg-red-800 flex items-center gap-2 disabled:opacity-50">
+        <span *ngIf="loadingBulk" class="animate-spin">⏳</span>
+        Xác nhận
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TOAST NOTIFICATION                                        -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="toast.show"
+     class="fixed bottom-6 right-6 z-[70] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-medium max-w-sm"
+     [ngClass]="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
+  <span class="text-lg flex-shrink-0">{{ toast.type === 'success' ? '✅' : '❌' }}</span>
+  <span>{{ toast.message }}</span>
+</div>

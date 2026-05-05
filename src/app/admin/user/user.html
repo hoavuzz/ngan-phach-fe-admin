@@ -1,0 +1,630 @@
+<div class="min-h-screen bg-gray-50">
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- TOPBAR                                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="bg-white shadow-sm px-6 py-4 flex justify-between items-center sticky top-0 z-10">
+    <div>
+      <h2 class="text-2xl font-bold text-gray-800">Quản Lý Người Dùng</h2>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Tổng <span class="font-semibold text-red-600">{{ total }}</span> tài khoản
+      </p>
+    </div>
+    <div class="flex items-center gap-3">
+      <button (click)="exportCSV()"
+              class="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm hover:bg-gray-50 transition-colors flex items-center gap-2">
+        📥 Xuất CSV
+      </button>
+      <button *ngIf="isAdmin" (click)="openAdd()"
+              class="bg-red-700 text-white px-5 py-2 rounded-lg hover:bg-red-800 transition-colors text-sm font-medium shadow-sm flex items-center gap-2">
+        + Thêm tài khoản
+      </button>
+    </div>
+  </div>
+
+  <div class="p-6 space-y-5">
+
+    <!-- ── STATS CARDS ── -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-500 cursor-pointer min-w-0"
+           (click)="filterByStats('', '')">
+        <div class="text-xl font-bold text-blue-700">{{ stats.total }}</div>
+        <div class="text-xs text-gray-500 mt-1">Tổng tài khoản</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-emerald-500 cursor-pointer min-w-0"
+           (click)="filterByStats('trangThai', 'hoat_dong')">
+        <div class="text-xl font-bold text-emerald-700">{{ stats.hoatDong }}</div>
+        <div class="text-xs text-gray-500 mt-1">Hoạt động</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-orange-400 cursor-pointer min-w-0"
+           (click)="filterByStats('trangThai', 'khoa')">
+        <div class="text-xl font-bold text-orange-600">{{ stats.daKhoa }}</div>
+        <div class="text-xs text-gray-500 mt-1">Đã khoá</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-gray-400 cursor-pointer min-w-0"
+           (click)="filterByStats('trangThai', 'da_xoa')">
+        <div class="text-xl font-bold text-gray-600">{{ stats.daXoa }}</div>
+        <div class="text-xs text-gray-500 mt-1">Đã xoá</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-red-500 cursor-pointer min-w-0"
+           (click)="filterByStats('vaiTro', 'quan_tri')">
+        <div class="text-xl font-bold text-red-700">{{ stats.quanTri }}</div>
+        <div class="text-xs text-gray-500 mt-1">Quản trị</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-purple-400 cursor-pointer min-w-0"
+           (click)="filterByStats('vaiTro', 'nhan_vien')">
+        <div class="text-xl font-bold text-purple-700">{{ stats.nhanVien }}</div>
+        <div class="text-xs text-gray-500 mt-1">Nhân viên</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-300 cursor-pointer min-w-0"
+           (click)="filterByStats('vaiTro', 'khach_hang')">
+        <div class="text-xl font-bold text-blue-600">{{ stats.khachHang }}</div>
+        <div class="text-xs text-gray-500 mt-1">Khách hàng</div>
+      </div>
+    </div>
+
+    <!-- ── FILTER BAR ── -->
+    <div class="bg-white rounded-xl shadow-sm p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+
+        <div class="lg:col-span-2 relative">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+          <input [(ngModel)]="filter.tuKhoa"
+                 (ngModelChange)="onSearchDebounce()"
+                 (keyup.enter)="onSearch()"
+                 placeholder="Tìm tên, email, SĐT, tên đăng nhập..."
+                 class="w-full border border-gray-200 rounded-lg pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+
+        <select [(ngModel)]="filter.vaiTro" (change)="onSearch()"
+                class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+          <option value="">Tất cả vai trò</option>
+          <option *ngFor="let v of dsVaiTro" [value]="v.value">{{ v.icon }} {{ v.label }}</option>
+        </select>
+
+        <select [(ngModel)]="filter.trangThai" (change)="onSearch()"
+                class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+          <option value="">Tất cả trạng thái</option>
+          <option *ngFor="let t of dsTrangThai" [value]="t.value">{{ t.label }}</option>
+        </select>
+
+      </div>
+
+      <div class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
+        <div class="text-sm text-gray-500">
+          Tìm thấy <span class="font-semibold text-gray-700">{{ total }}</span> tài khoản
+        </div>
+        <button (click)="resetFilter()"
+                class="text-sm text-gray-500 hover:text-red-600 transition-colors flex items-center gap-1">
+          🔄 Đặt lại
+        </button>
+      </div>
+    </div>
+
+    <!-- ── TABLE ── -->
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+
+      <!-- Loading skeleton -->
+      <div *ngIf="loading" class="p-6 space-y-4">
+        <div *ngFor="let i of [1,2,3,4,5]"
+             class="animate-pulse flex items-center gap-4 border-b pb-4">
+          <div class="w-10 h-10 bg-gray-200 rounded-full flex-shrink-0"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-4 bg-gray-200 rounded w-1/4"></div>
+            <div class="h-3 bg-gray-100 rounded w-1/3"></div>
+          </div>
+          <div class="h-6 bg-gray-200 rounded-full w-20"></div>
+          <div class="h-6 bg-gray-200 rounded-full w-20"></div>
+          <div class="h-8 bg-gray-100 rounded w-24"></div>
+        </div>
+      </div>
+
+      <!-- Empty -->
+      <div *ngIf="!loading && users.length === 0"
+           class="text-center py-20 text-gray-400">
+        <div class="text-6xl mb-4">👥</div>
+        <div class="text-lg font-medium">Không tìm thấy tài khoản nào</div>
+        <div class="text-sm mt-2">Thử thay đổi bộ lọc</div>
+      </div>
+
+      <!-- Table -->
+      <div *ngIf="!loading && users.length > 0" class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 border-b border-gray-200">
+            <tr>
+              <th class="text-left px-6 py-3 text-gray-500 font-medium">Người dùng</th>
+              <th class="text-left px-4 py-3 text-gray-500 font-medium hidden md:table-cell">Tên đăng nhập</th>
+              <th class="text-left px-4 py-3 text-gray-500 font-medium hidden lg:table-cell">SĐT</th>
+              <th class="text-center px-4 py-3 text-gray-500 font-medium">Vai trò</th>
+              <th class="text-center px-4 py-3 text-gray-500 font-medium">Trạng thái</th>
+              <th class="text-left px-4 py-3 text-gray-500 font-medium hidden lg:table-cell">Ngày tạo</th>
+              <th class="text-center px-4 py-3 text-gray-500 font-medium">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let u of users; trackBy: trackById"
+                class="border-b border-gray-100 hover:bg-gray-50/70 transition-colors"
+                [class.bg-red-50]="u.trangThai === 'da_xoa'"
+                [class.opacity-60]="u.trangThai === 'da_xoa'">
+
+              <!-- Avatar + tên + email -->
+              <td class="px-6 py-4">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full flex-shrink-0 overflow-hidden bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center text-white font-bold text-sm">
+                    <img *ngIf="getAvatarUrl(u)" [src]="getAvatarUrl(u)" (error)="onImageError($event)"
+                         class="w-full h-full object-cover">
+                    <span *ngIf="!getAvatarUrl(u)">{{ getInitials(u.hoTen) }}</span>
+                  </div>
+                  <div>
+                    <div class="font-semibold text-gray-800 flex items-center gap-1.5">
+                      {{ u.hoTen ?? '—' }}
+                      <span *ngIf="u.vaiTro === 'quan_tri'" class="text-xs">👑</span>
+                    </div>
+                    <div class="text-xs text-gray-400">{{ u.email }}</div>
+                  </div>
+                </div>
+              </td>
+
+              <td class="px-4 py-4 text-gray-600 text-xs hidden md:table-cell">{{ u.tenDangNhap }}</td>
+              <td class="px-4 py-4 text-gray-600 text-xs hidden lg:table-cell">{{ u.soDienThoai ?? '—' }}</td>
+
+              <!-- Vai trò -->
+              <td class="px-4 py-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap"
+                      [ngClass]="getVaiTroInfo(u.vaiTro).color">
+                  {{ getVaiTroInfo(u.vaiTro).icon }} {{ getVaiTroInfo(u.vaiTro).label }}
+                </span>
+              </td>
+
+              <!-- Trạng thái -->
+              <td class="px-4 py-4 text-center">
+                <span class="px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap"
+                      [ngClass]="getTrangThaiInfo(u.trangThai).color">
+                  {{ getTrangThaiInfo(u.trangThai).label }}
+                </span>
+              </td>
+
+              <!-- Ngày tạo -->
+              <td class="px-4 py-4 text-xs text-gray-500 hidden lg:table-cell">
+                <div>{{ formatDate(u.ngayTao) }}</div>
+                <div class="text-gray-400 mt-0.5">{{ formatDateRelative(u.ngayTao) }}</div>
+              </td>
+
+              <!-- Thao tác -->
+              <td class="px-4 py-4">
+                <div class="flex items-center justify-center gap-1">
+                  <button (click)="openDetail(u.id)"
+                          class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors text-base" title="Xem chi tiết">
+                    👁️
+                  </button>
+                  <button *ngIf="canLock(u)" (click)="toggleKhoa(u)"
+                          class="p-2 rounded-lg transition-colors text-base"
+                          [ngClass]="u.trangThai === 'khoa' ? 'text-green-600 hover:bg-green-50' : 'text-orange-500 hover:bg-orange-50'"
+                          [title]="u.trangThai === 'khoa' ? 'Mở khoá' : 'Khoá tài khoản'">
+                    {{ u.trangThai === 'khoa' ? '🔓' : '🔒' }}
+                  </button>
+                  <button *ngIf="canDelete(u)" (click)="xoaUser(u)"
+                          class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors text-base" title="Xoá">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div *ngIf="!loading && total > 0"
+           class="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-gray-100 gap-3">
+        <div class="text-sm text-gray-500">
+          Hiển thị
+          <span class="font-medium">{{ (trang - 1) * gioiHan + 1 }}</span>–<span class="font-medium">{{ trang * gioiHan > total ? total : trang * gioiHan }}</span>
+          trong <span class="font-semibold text-gray-700">{{ total }}</span> tài khoản
+        </div>
+        <div *ngIf="totalPages > 1" class="flex items-center gap-1">
+          <button (click)="changePage(1)" [disabled]="trang === 1"
+                  class="px-2.5 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">«</button>
+          <button (click)="changePage(trang - 1)" [disabled]="trang === 1"
+                  class="px-3 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">‹</button>
+          <button *ngFor="let pg of pages" (click)="changePage(pg)"
+                  [ngClass]="pg === trang ? 'bg-red-700 text-white border-red-700 shadow-sm' : 'border-gray-200 hover:bg-gray-50 text-gray-700'"
+                  class="px-3 py-1.5 rounded-lg text-sm border transition-colors font-medium">{{ pg }}</button>
+          <button (click)="changePage(trang + 1)" [disabled]="trang === totalPages"
+                  class="px-3 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">›</button>
+          <button (click)="changePage(totalPages)" [disabled]="trang === totalPages"
+                  class="px-2.5 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">»</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL CHI TIẾT NGƯỜI DÙNG                                  -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showDetail"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.55)" (click.self)="closeDetail()">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[94vh] flex flex-col">
+
+    <!-- Header -->
+    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100 flex-shrink-0">
+      <div>
+        <h3 class="text-lg font-bold text-gray-800">Chi Tiết Người Dùng</h3>
+        <div *ngIf="selectedUser" class="flex items-center gap-2 mt-0.5">
+          <span class="text-sm text-gray-500">#{{ selectedUser.id }}</span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="getVaiTroInfo(selectedUser.vaiTro).color">
+            {{ getVaiTroInfo(selectedUser.vaiTro).icon }} {{ getVaiTroInfo(selectedUser.vaiTro).label }}
+          </span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="getTrangThaiInfo(selectedUser.trangThai).color">
+            {{ getTrangThaiInfo(selectedUser.trangThai).label }}
+          </span>
+        </div>
+      </div>
+      <button (click)="closeDetail()"
+              class="text-gray-400 hover:text-gray-600 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">×</button>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loadingDetail" class="flex-1 flex items-center justify-center">
+      <div class="text-center">
+        <div class="animate-spin text-5xl mb-4">⏳</div>
+        <div class="text-gray-400 text-sm">Đang tải...</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div *ngIf="!loadingDetail && selectedUser" class="flex flex-col flex-1 min-h-0">
+
+      <!-- Tabs -->
+      <div class="flex border-b border-gray-100 px-6 flex-shrink-0">
+        <button (click)="switchTab('info')"
+                [ngClass]="activeTab === 'info' ? 'border-b-2 border-red-600 text-red-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+                class="px-4 py-3 text-sm transition-colors">
+          👤 Thông tin
+        </button>
+        <button (click)="switchTab('orders')"
+                [ngClass]="activeTab === 'orders' ? 'border-b-2 border-red-600 text-red-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+                class="px-4 py-3 text-sm transition-colors">
+          🛒 Đơn hàng
+        </button>
+        <button (click)="switchTab('logs')"
+                [ngClass]="activeTab === 'logs' ? 'border-b-2 border-red-600 text-red-600 font-semibold' : 'text-gray-500 hover:text-gray-700'"
+                class="px-4 py-3 text-sm transition-colors">
+          📋 Lịch sử đăng nhập
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto">
+
+        <!-- ── TAB INFO ── -->
+        <div *ngIf="activeTab === 'info'" class="p-6 space-y-5">
+
+          <!-- Avatar + tổng quan -->
+          <div class="flex items-center gap-5">
+            <div class="w-16 h-16 rounded-full overflow-hidden bg-gradient-to-br from-red-400 to-red-600 flex items-center justify-center text-white font-bold text-xl flex-shrink-0">
+              <img *ngIf="getAvatarUrl(selectedUser)" [src]="getAvatarUrl(selectedUser)" (error)="onImageError($event)"
+                   class="w-full h-full object-cover">
+              <span *ngIf="!getAvatarUrl(selectedUser)">{{ getInitials(selectedUser.hoTen) }}</span>
+            </div>
+            <div>
+              <div class="text-xl font-bold text-gray-800">{{ selectedUser.hoTen ?? '—' }}</div>
+              <div class="text-sm text-gray-500">{{ selectedUser.email }}</div>
+              <div class="text-xs text-gray-400 mt-1">Đăng nhập cuối: {{ formatDate(selectedUser.lanDangNhapCuoi) }}</div>
+            </div>
+          </div>
+
+          <!-- Stats -->
+          <div class="grid grid-cols-3 gap-4">
+            <div class="bg-blue-50 rounded-xl p-4 text-center">
+              <div class="text-2xl font-bold text-blue-600">{{ selectedUser.tongDonHang ?? 0 }}</div>
+              <div class="text-xs text-gray-500 mt-1">Tổng đơn hàng</div>
+            </div>
+            <div class="bg-green-50 rounded-xl p-4 text-center">
+              <div class="text-sm font-bold text-green-600 leading-tight">{{ formatCurrency(selectedUser.tongChiTieu) }}</div>
+              <div class="text-xs text-gray-500 mt-1">Tổng chi tiêu</div>
+            </div>
+            <div class="bg-amber-50 rounded-xl p-4 text-center">
+              <div class="text-2xl font-bold text-amber-600">{{ selectedUser.diemTichLuy ?? 0 }}</div>
+              <div class="text-xs text-gray-500 mt-1">Điểm tích luỹ</div>
+            </div>
+          </div>
+
+          <!-- Cảnh báo phân quyền -->
+          <div *ngIf="!canEdit(selectedUser)"
+               class="bg-yellow-50 border border-yellow-200 rounded-xl px-4 py-3 text-sm text-yellow-700 flex items-center gap-2">
+            ⚠️ Bạn chỉ có thể xem thông tin tài khoản này, không có quyền chỉnh sửa.
+          </div>
+
+          <!-- Form sửa -->
+          <div class="border border-gray-200 rounded-xl p-4 space-y-4">
+            <h4 class="font-semibold text-gray-700 text-sm">✏️ Chỉnh sửa thông tin</h4>
+
+            <div class="grid grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Họ tên</label>
+                <input [(ngModel)]="editForm.hoTen" [disabled]="!canEdit(selectedUser)"
+                       class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 disabled:bg-gray-50 disabled:cursor-not-allowed">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Số điện thoại</label>
+                <input [(ngModel)]="editForm.soDienThoai" [disabled]="!canEdit(selectedUser)"
+                       class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 disabled:bg-gray-50 disabled:cursor-not-allowed">
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">
+                  Vai trò
+                  <span *ngIf="!canChangeRole(selectedUser)" class="text-gray-400 ml-1">(không có quyền đổi)</span>
+                </label>
+                <select [(ngModel)]="editForm.vaiTro" [disabled]="!canChangeRole(selectedUser)"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                  <option *ngFor="let v of dsVaiTro" [value]="v.value">{{ v.icon }} {{ v.label }}</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-gray-500 mb-1">Trạng thái</label>
+                <select [(ngModel)]="editForm.trangThai" [disabled]="!canEdit(selectedUser)"
+                        class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 disabled:bg-gray-50 disabled:cursor-not-allowed">
+                  <option *ngFor="let t of dsTrangThai" [value]="t.value">{{ t.label }}</option>
+                </select>
+              </div>
+              <div *ngIf="isAdmin">
+                <label class="block text-xs text-gray-500 mb-1">Điểm tích luỹ</label>
+                <input [(ngModel)]="editForm.diemTichLuy" type="number" min="0"
+                       class="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+              </div>
+            </div>
+
+            <div class="flex gap-3 pt-1 flex-wrap">
+              <button *ngIf="canEdit(selectedUser)" (click)="saveEdit()" [disabled]="loadingSubmit"
+                      class="bg-red-700 text-white px-5 py-2 rounded-lg text-sm hover:bg-red-800 transition-colors disabled:opacity-50 flex items-center gap-2">
+                <span *ngIf="loadingSubmit" class="animate-spin">⏳</span> Lưu thay đổi
+              </button>
+              <button *ngIf="isAdmin" (click)="openPwd()"
+                      class="border border-gray-300 text-gray-600 px-5 py-2 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+                🔑 Đổi mật khẩu
+              </button>
+              <button *ngIf="canLock(selectedUser)" (click)="toggleKhoa(selectedUser)"
+                      class="px-4 py-2 rounded-lg text-sm transition-colors"
+                      [ngClass]="selectedUser.trangThai === 'khoa' ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-orange-100 text-orange-700 hover:bg-orange-200'">
+                {{ selectedUser.trangThai === 'khoa' ? '🔓 Mở khoá' : '🔒 Khoá tài khoản' }}
+              </button>
+              <button *ngIf="canDelete(selectedUser)" (click)="xoaUser(selectedUser)"
+                      class="ml-auto border border-red-200 text-red-600 px-4 py-2 rounded-lg text-sm hover:bg-red-50 transition-colors">
+                🗑️ Xoá tài khoản
+              </button>
+            </div>
+          </div>
+
+          <!-- Thông tin tài khoản -->
+          <div class="bg-gray-50 rounded-xl p-4 space-y-2 text-sm">
+            <h4 class="font-semibold text-gray-700 text-sm mb-2">📋 Thông tin tài khoản</h4>
+            <div class="flex gap-2"><span class="text-gray-400 w-32 flex-shrink-0">Tên đăng nhập:</span><span class="font-medium text-gray-700">{{ selectedUser.tenDangNhap }}</span></div>
+            <div class="flex gap-2"><span class="text-gray-400 w-32 flex-shrink-0">Email:</span><span class="text-gray-700">{{ selectedUser.email }}</span></div>
+            <div class="flex gap-2"><span class="text-gray-400 w-32 flex-shrink-0">Ngày tạo:</span><span class="text-gray-700">{{ formatDate(selectedUser.ngayTao) }}</span></div>
+            <div class="flex gap-2"><span class="text-gray-400 w-32 flex-shrink-0">Đăng nhập cuối:</span><span class="text-gray-700">{{ formatDate(selectedUser.lanDangNhapCuoi) }}</span></div>
+          </div>
+
+        </div>
+
+        <!-- ── TAB ĐƠN HÀNG ── -->
+        <div *ngIf="activeTab === 'orders'" class="p-6">
+
+          <div *ngIf="loadingOrders" class="text-center py-10 text-gray-400">
+            <div class="animate-spin text-4xl mb-3">⏳</div>
+            <div class="text-sm">Đang tải đơn hàng...</div>
+          </div>
+
+          <div *ngIf="!loadingOrders && userOrders.length === 0"
+               class="text-center py-10 text-gray-400">
+            <div class="text-5xl mb-3">🛒</div>
+            <div class="text-sm">Chưa có đơn hàng nào</div>
+          </div>
+
+          <div *ngIf="!loadingOrders && userOrders.length > 0" class="space-y-3">
+            <div *ngFor="let o of userOrders"
+                 class="border border-gray-200 rounded-xl p-4 flex items-center justify-between gap-4 hover:bg-gray-50 transition-colors">
+              <div>
+                <div class="font-bold text-gray-800">#{{ o.id }} <span class="text-xs font-normal text-gray-400 font-mono">{{ o.maDonHang }}</span></div>
+                <div class="text-xs text-gray-400 mt-0.5">{{ formatDate(o.ngayDatHang) }}</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-red-600">{{ formatCurrency(o.tongTien) }}</div>
+                <span class="px-2 py-0.5 rounded-full text-xs font-medium mt-1 inline-block"
+                      [ngClass]="getOrderStatusInfo(o.trangThai).color">
+                  {{ getOrderStatusInfo(o.trangThai).label }}
+                </span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- ── TAB LỊCH SỬ ĐĂNG NHẬP ── -->
+        <div *ngIf="activeTab === 'logs'" class="p-6">
+
+          <div *ngIf="loadingLogs" class="text-center py-10 text-gray-400">
+            <div class="animate-spin text-4xl mb-3">⏳</div>
+            <div class="text-sm">Đang tải...</div>
+          </div>
+
+          <div *ngIf="!loadingLogs && loginLogs.length === 0"
+               class="text-center py-10 text-gray-400">
+            <div class="text-5xl mb-3">📋</div>
+            <div class="text-sm">Chưa có lịch sử đăng nhập</div>
+          </div>
+
+          <div *ngIf="!loadingLogs && loginLogs.length > 0" class="space-y-2">
+            <div *ngFor="let log of loginLogs"
+                 class="flex items-center justify-between border border-gray-100 rounded-lg px-4 py-3 text-sm hover:bg-gray-50">
+              <div class="flex items-center gap-3">
+                <span [ngClass]="log.thanhCong ? 'text-green-500' : 'text-red-400'" class="text-lg">
+                  {{ log.thanhCong ? '✅' : '❌' }}
+                </span>
+                <div>
+                  <div class="font-medium text-gray-700">{{ log.thanhCong ? 'Đăng nhập thành công' : 'Đăng nhập thất bại' }}</div>
+                  <div class="text-xs text-gray-400 mt-0.5">IP: {{ log.diaChiIp ?? '—' }}</div>
+                </div>
+              </div>
+              <div class="text-xs text-gray-400 whitespace-nowrap">{{ formatDate(log.ngayTao) }}</div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end flex-shrink-0">
+      <button (click)="closeDetail()"
+              class="px-6 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+        Đóng
+      </button>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL THÊM TÀI KHOẢN                                      -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showAddModal"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.55)" (click.self)="closeAdd()">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md">
+
+    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100">
+      <h3 class="text-lg font-bold text-gray-800">➕ Thêm Tài Khoản</h3>
+      <button (click)="closeAdd()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">×</button>
+    </div>
+
+    <div class="p-6 space-y-4">
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Họ tên</label>
+        <input [(ngModel)]="addForm.hoTen" placeholder="Nguyễn Văn A"
+               class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Tên đăng nhập <span class="text-red-500">*</span></label>
+          <input [(ngModel)]="addForm.tenDangNhap" placeholder="username"
+                 class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+        <div>
+          <label class="block text-xs text-gray-500 mb-1">Số điện thoại</label>
+          <input [(ngModel)]="addForm.soDienThoai" placeholder="0912345678"
+                 class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Email <span class="text-red-500">*</span></label>
+        <input [(ngModel)]="addForm.email" type="email" placeholder="email@example.com"
+               class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Mật khẩu <span class="text-red-500">*</span></label>
+        <input [(ngModel)]="addForm.matKhau" type="password" placeholder="Tối thiểu 6 ký tự"
+               class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Vai trò</label>
+        <select [(ngModel)]="addForm.vaiTro"
+                class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+          <option *ngFor="let v of dsVaiTro" [value]="v.value">{{ v.icon }} {{ v.label }}</option>
+        </select>
+      </div>
+      <div *ngIf="!addForm.tenDangNhap || !addForm.email || !addForm.matKhau"
+           class="text-xs text-red-500">
+        ⚠️ Vui lòng điền đầy đủ: Tên đăng nhập, Email, Mật khẩu
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
+      <button (click)="closeAdd()"
+              class="px-5 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition-colors">Huỷ</button>
+      <button (click)="submitAdd()"
+              [disabled]="loadingSubmit || !addForm.tenDangNhap || !addForm.email || !addForm.matKhau"
+              class="px-6 py-2 bg-red-700 text-white rounded-lg text-sm hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2">
+        <span *ngIf="loadingSubmit" class="animate-spin">⏳</span> Tạo tài khoản
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL ĐỔI MẬT KHẨU                                        -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showPwdModal"
+     class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.55)" (click.self)="closePwd()">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm">
+    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100">
+      <h3 class="text-lg font-bold text-gray-800">🔑 Đổi Mật Khẩu</h3>
+      <button (click)="closePwd()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">×</button>
+    </div>
+    <div class="p-6 space-y-4">
+      <p class="text-sm text-gray-500">Đổi mật khẩu cho: <strong>{{ selectedUser?.hoTen }}</strong></p>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Mật khẩu mới</label>
+        <input [(ngModel)]="pwdForm.matKhauMoi" type="password" placeholder="Tối thiểu 6 ký tự"
+               class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+      </div>
+      <div>
+        <label class="block text-xs text-gray-500 mb-1">Xác nhận mật khẩu</label>
+        <input [(ngModel)]="pwdForm.xacNhan" type="password" placeholder="Nhập lại mật khẩu"
+               class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+      </div>
+      <div *ngIf="pwdError" class="text-xs text-red-500">⚠️ {{ pwdError }}</div>
+    </div>
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
+      <button (click)="closePwd()" class="px-5 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50">Huỷ</button>
+      <button (click)="submitPwd()" [disabled]="loadingSubmit"
+              class="px-6 py-2 bg-red-700 text-white rounded-lg text-sm hover:bg-red-800 disabled:opacity-50 flex items-center gap-2">
+        <span *ngIf="loadingSubmit" class="animate-spin">⏳</span> Xác nhận
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- CONFIRM DIALOG                                            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showConfirm"
+     class="fixed inset-0 z-[70] flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.5)">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 text-center">
+    <div class="text-5xl mb-4">⚠️</div>
+    <h3 class="text-lg font-bold text-gray-800 mb-2">{{ confirmData?.title }}</h3>
+    <p class="text-sm text-gray-500 mb-6">{{ confirmData?.message }}</p>
+    <div class="flex gap-3 justify-center">
+      <button (click)="cancelConfirm()"
+              class="px-5 py-2.5 border border-gray-300 text-gray-600 rounded-xl text-sm hover:bg-gray-50">Huỷ</button>
+      <button (click)="doConfirm()"
+              class="px-5 py-2.5 bg-red-700 text-white rounded-xl text-sm hover:bg-red-800 transition-colors">Xác nhận</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TOAST NOTIFICATION                                        -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="toast.show"
+     class="fixed bottom-6 right-6 z-[80] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-medium max-w-sm"
+     [ngClass]="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
+  <span class="text-lg flex-shrink-0">{{ toast.type === 'success' ? '✅' : '❌' }}</span>
+  <span>{{ toast.message }}</span>
+</div>

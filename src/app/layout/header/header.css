@@ -1,0 +1,56 @@
+a.active {
+  font-weight: 600;
+}
+
+/* header.css */
+:host {
+  position: relative;
+  z-index: 50;
+  display: block;
+}
+
+header,
+nav {
+  position: relative;
+  z-index: 50;
+  overflow: visible;
+}
+
+.search-container {
+  position: relative;
+}
+
+/* Scrollbar cho gợi ý */
+.search-container .overflow-y-auto::-webkit-scrollbar {
+  width: 6px;
+}
+
+.search-container .overflow-y-auto::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.search-container .overflow-y-auto::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 10px;
+}
+
+.search-container .overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  background: #9ca3af;
+}
+
+/* Animation cho dropdown */
+.search-container .absolute {
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

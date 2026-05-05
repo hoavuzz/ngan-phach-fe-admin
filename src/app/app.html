@@ -1,0 +1,7 @@
+<app-header *ngIf="!isAdminPage()"></app-header>
+
+<router-outlet></router-outlet>
+
+<app-footer *ngIf="!isAdminPage()"></app-footer>
+
+<app-toast-notification></app-toast-notification>

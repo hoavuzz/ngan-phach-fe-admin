@@ -1,0 +1,429 @@
+<!-- news.html -->
+<div class="news-page">
+
+  <!-- ══════════ HEADER ══════════ -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Quản lý Tin Tức</h1>
+      <p class="page-sub">Bài viết · Blog · Thông báo</p>
+    </div>
+    <button class="btn btn-primary" (click)="openThem()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+      </svg>
+      Thêm bài viết
+    </button>
+  </div>
+
+  <!-- ══════════ STATS ══════════ -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon stat-icon--blue">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="stat-val">{{ totalItems }}</div>
+        <div class="stat-label">Tổng bài viết</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon stat-icon--green">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+            d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="stat-val">{{ stats.hienThi }}</div>
+        <div class="stat-label">Đang hiển thị</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon stat-icon--amber">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+            d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+        </svg>
+      </div>
+      <div>
+        <div class="stat-val">{{ fmtNum(stats.tongLuotXem) }}</div>
+        <div class="stat-label">Tổng lượt xem</div>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon stat-icon--gray">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
+            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+        </svg>
+      </div>
+      <div>
+        <div class="stat-val">{{ stats.da_an }}</div>
+        <div class="stat-label">Bài đã ẩn</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ FILTER BAR ══════════ -->
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <svg class="search-ico" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="8"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35"/>
+      </svg>
+      <input class="search-input" placeholder="Tìm tiêu đề bài viết..." [(ngModel)]="tuKhoa" (input)="onSearch()">
+      <button *ngIf="tuKhoa" class="search-clear" (click)="tuKhoa=''; onFilter()">✕</button>
+    </div>
+
+    <select class="filter-select" [(ngModel)]="danhMucId" (change)="onFilter()">
+      <option value="">Tất cả danh mục</option>
+      <option *ngFor="let c of danhMucs" [value]="c.id">{{ c.tenDanhMuc }}</option>
+    </select>
+
+    <select class="filter-select" [(ngModel)]="trangThai" (change)="onFilter()">
+      <option value="">Tất cả trạng thái</option>
+      <option value="hien_thi">Hiển thị</option>
+      <option value="an">Đã ẩn</option>
+    </select>
+
+    <select class="filter-select" [(ngModel)]="sortBy" (change)="onFilter()">
+      <option value="ngayDang">Ngày đăng</option>
+      <option value="luotXem">Lượt xem</option>
+      <option value="tieuDe">Tiêu đề A–Z</option>
+    </select>
+
+    <button *ngIf="hasActiveFilter" class="btn btn-ghost btn-sm" (click)="clearFilters()">
+      <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+      Xóa bộ lọc
+    </button>
+  </div>
+
+  <!-- ══════════ TABLE CARD ══════════ -->
+  <div class="table-card">
+
+    <!-- Bulk action bar -->
+    <div class="bulk-bar" *ngIf="selectedIds.size > 0">
+      <span class="bulk-info">Đã chọn <strong>{{ selectedIds.size }}</strong> bài viết</span>
+      <button class="btn btn-danger btn-sm" (click)="askBulkHide()">
+        <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243"/>
+        </svg>
+        Ẩn đã chọn
+      </button>
+      <button class="btn btn-ghost btn-sm" (click)="selectedIds.clear(); checkAll=false">Bỏ chọn</button>
+    </div>
+
+    <!-- Loading skeleton -->
+    <div *ngIf="loading" class="skeleton-wrap">
+      <div *ngFor="let i of [1,2,3,4,5,6]" class="skeleton-row">
+        <div class="sk sk-sm"></div>
+        <div class="sk-block">
+          <div class="sk sk-lg"></div>
+          <div class="sk sk-md" style="margin-top:5px"></div>
+        </div>
+        <div class="sk sk-md"></div>
+        <div class="sk sk-sm"></div>
+        <div class="sk sk-sm"></div>
+        <div class="sk sk-md"></div>
+      </div>
+    </div>
+
+    <!-- Empty state -->
+    <div *ngIf="!loading && danhSach.length === 0" class="empty-state">
+      <svg width="48" height="48" fill="none" stroke="currentColor" viewBox="0 0 24 24" class="empty-ico">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2"
+          d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+      <p class="empty-title">Không có bài viết nào</p>
+      <p class="empty-sub" *ngIf="hasActiveFilter">Thử thay đổi bộ lọc tìm kiếm</p>
+      <button class="btn btn-primary" (click)="openThem()" style="margin-top:12px">Thêm bài viết đầu tiên</button>
+    </div>
+
+    <!-- Table -->
+    <div *ngIf="!loading && danhSach.length > 0" class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th class="th-chk">
+              <input type="checkbox" [checked]="checkAll" (change)="toggleAllRows($any($event.target).checked)">
+            </th>
+            <th>Bài viết</th>
+            <th>Danh mục</th>
+            <th>Lượt xem</th>
+            <th>Ngày đăng</th>
+            <th>Trạng thái</th>
+            <th class="th-actions">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of danhSach; trackBy: trackById"
+              [class.row-selected]="isSelected(item.id)">
+            <td class="td-chk">
+              <input type="checkbox" [checked]="isSelected(item.id)"
+                (change)="toggleRow(item.id, $any($event.target).checked)">
+            </td>
+
+            <!-- Title + slug -->
+            <td class="td-title">
+              <div class="news-title" (click)="openPreview(item)">{{ item.tieuDe }}</div>
+              <div class="news-slug">{{ item.slug }}</div>
+            </td>
+
+            <!-- Danh mục -->
+            <td>
+              <span class="cat-tag">{{ getCatName(item.danhMucId, item) }}</span>
+            </td>
+
+            <!-- Lượt xem -->
+            <td class="td-views">
+              <div class="views-wrap">
+                <div class="view-bar">
+                  <div class="view-fill" [style.width.%]="viewBarWidth(item.luotXem)"></div>
+                </div>
+                <span class="view-num">{{ fmtNum(item.luotXem) }}</span>
+              </div>
+            </td>
+
+            <!-- Ngày đăng -->
+            <td class="td-date">{{ fmtDate(item.ngayDang) }}</td>
+
+            <!-- Trạng thái -->
+            <td>
+              <span class="badge" [ngClass]="item.trang_thai === 'hien_thi' ? 'badge-green' : 'badge-gray'">
+                <span class="badge-dot"></span>
+                {{ item.trang_thai === 'hien_thi' ? 'Hiển thị' : 'Đã ẩn' }}
+              </span>
+            </td>
+
+            <!-- Actions -->
+            <td class="td-actions">
+              <div class="action-group">
+                <!-- Preview -->
+                <button class="icon-btn" title="Xem nhanh" (click)="openPreview(item)">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                </button>
+                <!-- Toggle status -->
+                <button class="icon-btn" [title]="item.trang_thai==='hien_thi'?'Ẩn bài':'Hiện bài'" (click)="toggleStatus(item)">
+                  <svg *ngIf="item.trang_thai==='hien_thi'" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59"/>
+                  </svg>
+                  <svg *ngIf="item.trang_thai==='an'" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                </button>
+                <!-- Edit -->
+                <button class="icon-btn" title="Chỉnh sửa" (click)="openSua(item)">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </button>
+                <!-- Delete -->
+                <button class="icon-btn icon-btn--danger" title="Xóa" (click)="askDelete(item.id)">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="table-footer" *ngIf="!loading && totalItems > 0">
+      <span class="footer-info">
+        Hiển thị {{ (trang-1)*gioiHan + 1 }}–{{ getEndItem() }} / {{ totalItems }} bài
+      </span>
+      <div class="pagination">
+        <button class="pg-btn" (click)="goPage(trang-1)" [disabled]="trang===1">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+          </svg>
+        </button>
+        <button *ngFor="let p of pages" class="pg-btn" [class.pg-active]="p===trang" (click)="goPage(p)">{{ p }}</button>
+        <button class="pg-btn" (click)="goPage(trang+1)" [disabled]="trang===totalPages">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL THÊM / SỬA
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showModal" (click)="closeModal()">
+  <div class="modal" (click)="$event.stopPropagation()">
+
+    <div class="modal-header">
+      <h2 class="modal-title">{{ modalMode === 'them' ? 'Thêm bài viết mới' : 'Chỉnh sửa bài viết' }}</h2>
+      <button class="icon-btn" (click)="closeModal()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-grid">
+
+        <!-- Tiêu đề -->
+        <div class="form-col form-full">
+          <label class="form-label">Tiêu đề <span class="req">*</span></label>
+          <input class="form-input" [class.input-error]="formErrors['tieuDe']"
+            [(ngModel)]="form.tieuDe" (input)="onTieuDeChange()"
+            placeholder="Nhập tiêu đề bài viết...">
+          <span class="err-msg" *ngIf="formErrors['tieuDe']">{{ formErrors['tieuDe'] }}</span>
+        </div>
+
+        <!-- Slug -->
+        <div class="form-col form-full">
+          <label class="form-label">Slug (URL)</label>
+          <input class="form-input slug-input" [(ngModel)]="form.slug"
+            placeholder="tu-dong-sinh-tu-tieu-de">
+        </div>
+
+        <!-- Danh mục + Trạng thái -->
+        <div class="form-col">
+          <label class="form-label">Danh mục</label>
+          <select class="form-input" [(ngModel)]="form.danhMucId">
+            <option [ngValue]="null">-- Không chọn --</option>
+            <option *ngFor="let c of danhMucs" [ngValue]="c.id">{{ c.tenDanhMuc }}</option>
+          </select>
+        </div>
+
+        <div class="form-col">
+          <label class="form-label">Trạng thái</label>
+          <select class="form-input" [(ngModel)]="form.trang_thai">
+            <option value="hien_thi">Hiển thị</option>
+            <option value="an">Ẩn</option>
+          </select>
+        </div>
+
+        <!-- Hình ảnh -->
+        <div class="form-col form-full">
+          <label class="form-label">Hình ảnh đại diện</label>
+          <input class="form-input" [(ngModel)]="form.hinhAnh"
+            placeholder="ten-file.jpg hoặc https://...">
+          <div *ngIf="form.hinhAnh" class="img-preview">
+            <img [src]="getImgUrl(form.hinhAnh)"
+              alt="preview" (error)="$any($event.target).style.display='none'">
+          </div>
+        </div>
+
+        <!-- Nội dung -->
+        <div class="form-col form-full">
+          <label class="form-label">Nội dung / Tóm tắt <span class="req">*</span></label>
+          <textarea class="form-input form-textarea" [class.input-error]="formErrors['noiDung']"
+            [(ngModel)]="form.noiDung"
+            placeholder="Nhập nội dung bài viết..." rows="6"></textarea>
+          <span class="err-msg" *ngIf="formErrors['noiDung']">{{ formErrors['noiDung'] }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closeModal()">Hủy</button>
+      <button class="btn btn-primary" (click)="save()" [disabled]="saving">
+        <svg *ngIf="saving" class="spin-ico" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        {{ saving ? 'Đang lưu...' : (modalMode === 'them' ? 'Thêm bài viết' : 'Lưu thay đổi') }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     MODAL PREVIEW
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" *ngIf="showPreview" (click)="closePreview()">
+  <div class="modal modal-preview" *ngIf="previewItem" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <span class="badge" [ngClass]="previewItem.trang_thai === 'hien_thi' ? 'badge-green' : 'badge-gray'" style="margin-bottom:8px">
+          <span class="badge-dot"></span>
+          {{ previewItem.trang_thai === 'hien_thi' ? 'Hiển thị' : 'Đã ẩn' }}
+        </span>
+        <h2 class="modal-title" style="font-size:16px;line-height:1.4">{{ previewItem.tieuDe }}</h2>
+      </div>
+      <button class="icon-btn" (click)="closePreview()">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <img *ngIf="previewItem.hinhAnh" [src]="getImgUrl(previewItem.hinhAnh)" alt="preview" class="w-full h-48 object-cover rounded-xl mb-4">
+      <div class="preview-meta">
+        <span>📂 {{ getCatName(previewItem.danhMucId, previewItem) }}</span>
+        <span>📅 {{ fmtDate(previewItem.ngayDang) }}</span>
+        <span>👁 {{ fmtNum(previewItem.luotXem) }} lượt xem</span>
+      </div>
+      <div class="preview-slug">{{ previewItem.slug }}</div>
+      <div class="preview-content">{{ previewItem.noiDung }}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closePreview()">Đóng</button>
+      <button class="btn btn-primary" (click)="closePreview(); openSua(previewItem!)">
+        <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+        </svg>
+        Chỉnh sửa
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     CONFIRM DIALOG
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay confirm-overlay" *ngIf="showConfirm" (click)="closeConfirm()">
+  <div class="confirm-box" (click)="$event.stopPropagation()">
+    <div class="confirm-ico">
+      <svg width="32" height="32" fill="none" stroke="#e24b4a" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+          d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+      </svg>
+    </div>
+    <p class="confirm-title">{{ confirmBulk ? 'Ẩn ' + selectedIds.size + ' bài viết?' : 'Xác nhận ẩn bài viết?' }}</p>
+    <p class="confirm-sub">Bài viết sẽ bị ẩn khỏi website nhưng vẫn lưu trong hệ thống.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" (click)="closeConfirm()">Hủy</button>
+      <button class="btn btn-danger" (click)="confirmAction()">Xác nhận ẩn</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+     TOAST
+══════════════════════════════════════════════════════════ -->
+<div class="toast" [class.toast-show]="toastVisible" [class.toast-error]="toastType==='error'">
+  <svg *ngIf="toastType==='success'" width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+  </svg>
+  <svg *ngIf="toastType==='error'" width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+  </svg>
+  {{ toastMsg }}
+</div>

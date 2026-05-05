@@ -1,0 +1,82 @@
+<div class="max-w-7xl mx-auto px-6 py-8">
+  <!-- Tiêu đề -->
+  <div class="mb-8">
+    <h1 class="text-3xl font-bold text-amber-900 mb-2">Sản phẩm yêu thích</h1>
+    <p class="text-gray-600">Danh sách các sản phẩm bạn đã thích</p>
+  </div>
+
+  <!-- Loading -->
+  <div *ngIf="isLoading" class="flex justify-center items-center py-20">
+    <i class="fa-solid fa-circle-notch fa-spin text-4xl text-amber-700"></i>
+    <span class="ml-3 text-gray-600">Đang tải...</span>
+  </div>
+
+  <!-- Không có sản phẩm -->
+  <div *ngIf="!isLoading && favorites.length === 0" class="text-center py-20 bg-gray-50 rounded-lg">
+    <i class="fa-regular fa-heart text-6xl text-gray-300 mb-4"></i>
+    <p class="text-gray-500 text-lg">Bạn chưa có sản phẩm yêu thích nào</p>
+    <a routerLink="/" class="inline-block mt-4 px-6 py-2 bg-amber-700 text-white rounded-lg hover:bg-amber-800 transition">
+      Tiếp tục mua sắm
+    </a>
+  </div>
+
+  <!-- Danh sách sản phẩm -->
+  <div *ngIf="!isLoading && favorites.length > 0" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+    <div *ngFor="let item of favorites; let i = index" class="group">
+      <div class="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-xl transition relative">
+
+        <!-- Nút xóa -->
+        <button
+          (click)="removeFavorite(item.yeuThichId, i)"
+          class="absolute top-2 right-2 z-20 bg-white rounded-full p-2 shadow-md hover:bg-red-50 transition group">
+          <i class="fa-solid fa-trash-can text-gray-400 group-hover:text-red-500 transition"></i>
+        </button>
+
+        <a [routerLink]="['/san-pham', item.sanPham?.slug]">
+          <div class="relative">
+            <!-- Ảnh thật - chỉ hiển thị khi không loading -->
+            <img
+              [src]="getImageUrl(item.sanPham?.hinhAnh)"
+              [alt]="item.sanPham?.tenSanPham"
+              class="w-full h-64 object-cover group-hover:scale-105 transition duration-300"
+              (error)="onImageError($event, item.sanPham)"
+            >
+          </div>
+
+          <div class="p-4">
+            <h3 class="text-lg font-semibold text-gray-800 mb-2 line-clamp-2">
+              {{ item.sanPham?.tenSanPham }}
+            </h3>
+
+            <!-- Giá -->
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-amber-600 font-bold">
+                {{ formatPrice(item.sanPham?.giaBan) }}
+              </span>
+              <span *ngIf="item.sanPham?.giaKhuyenMai"
+                    class="text-gray-400 line-through text-sm">
+                {{ formatPrice(item.sanPham?.giaKhuyenMai) }}
+              </span>
+            </div>
+
+            <!-- Biến thể (nếu có) -->
+            <div *ngIf="item.bienThe" class="text-sm text-gray-500 mb-2">
+              <span class="font-medium">Biến thể:</span> {{ item.bienThe.tenBienThe }}
+            </div>
+
+            <!-- Ngày thêm -->
+            <div class="text-xs text-gray-400">
+              <i class="fa-regular fa-calendar-alt mr-1"></i>
+              Thêm ngày: {{ item.ngayThem | date:'dd/MM/yyyy' }}
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tổng số -->
+  <div *ngIf="!isLoading && favorites.length > 0" class="mt-8 text-center text-gray-500">
+    Hiển thị {{ favorites.length }} sản phẩm yêu thích
+  </div>
+</div>

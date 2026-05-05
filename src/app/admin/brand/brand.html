@@ -1,0 +1,414 @@
+<div class="min-h-screen bg-gray-50">
+
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <!-- TOPBAR                                                     -->
+  <!-- ══════════════════════════════════════════════════════════ -->
+  <div class="bg-white shadow-sm px-6 py-4 flex justify-between items-center sticky top-0 z-10">
+    <div>
+      <h2 class="text-2xl font-bold text-gray-800">Quản Lý Thương Hiệu</h2>
+      <p class="text-sm text-gray-500 mt-0.5">
+        Tổng <span class="font-semibold text-red-600">{{ total }}</span> thương hiệu
+      </p>
+    </div>
+    <button (click)="openAdd()"
+            class="bg-red-700 text-white px-5 py-2 rounded-lg hover:bg-red-800 transition-colors text-sm font-medium shadow-sm flex items-center gap-2">
+      + Thêm Thương Hiệu
+    </button>
+  </div>
+
+  <div class="p-6 space-y-5">
+
+    <!-- ── STATS CARDS ── -->
+    <div class="grid grid-cols-3 gap-4">
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-blue-500 cursor-pointer hover:shadow-md transition-shadow"
+           (click)="filterByStats('')">
+        <div class="text-2xl font-bold text-blue-700">{{ stats.total }}</div>
+        <div class="text-xs text-gray-500 mt-1">Tổng thương hiệu</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-emerald-500 cursor-pointer hover:shadow-md transition-shadow"
+           (click)="filterByStats('hien_thi')">
+        <div class="text-2xl font-bold text-emerald-700">{{ stats.hienThi }}</div>
+        <div class="text-xs text-gray-500 mt-1">Đang hiển thị</div>
+      </div>
+      <div class="bg-white rounded-xl shadow-sm p-4 border-l-4 border-gray-400 cursor-pointer hover:shadow-md transition-shadow"
+           (click)="filterByStats('an')">
+        <div class="text-2xl font-bold text-gray-600">{{ stats.an }}</div>
+        <div class="text-xs text-gray-500 mt-1">Đã ẩn</div>
+      </div>
+    </div>
+
+    <!-- ── FILTER BAR ── -->
+    <div class="bg-white rounded-xl shadow-sm p-5">
+      <div class="flex flex-wrap gap-3 items-center">
+        <div class="relative flex-1 min-w-[200px]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+          <input [(ngModel)]="filter.tuKhoa"
+                 (ngModelChange)="onSearchDebounce()"
+                 (keyup.enter)="onSearch()"
+                 placeholder="Tìm tên, mô tả, website..."
+                 class="w-full border border-gray-200 rounded-lg pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+
+        <select [(ngModel)]="filter.trangThai" (change)="onSearch()"
+                class="border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+          <option value="">Tất cả trạng thái</option>
+          <option value="hien_thi">✅ Hiển thị</option>
+          <option value="an">🚫 Đã ẩn</option>
+        </select>
+
+        <button (click)="resetFilter()"
+                class="text-sm text-gray-500 hover:text-red-600 transition-colors flex items-center gap-1 px-3 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50">
+          🔄 Đặt lại
+        </button>
+      </div>
+    </div>
+
+    <!-- ── GRID BRANDS ── -->
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+
+      <!-- Loading skeleton -->
+      <div *ngIf="loading" class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+        <div *ngFor="let i of [1,2,3,4,5,6,7,8]"
+             class="animate-pulse border border-gray-100 rounded-xl p-4">
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 bg-gray-200 rounded-xl flex-shrink-0"></div>
+            <div class="flex-1 space-y-2">
+              <div class="h-4 bg-gray-200 rounded w-3/4"></div>
+              <div class="h-3 bg-gray-100 rounded w-1/2"></div>
+            </div>
+          </div>
+          <div class="h-3 bg-gray-100 rounded w-full mb-2"></div>
+          <div class="h-3 bg-gray-100 rounded w-2/3"></div>
+        </div>
+      </div>
+
+      <!-- Empty -->
+      <div *ngIf="!loading && brands.length === 0"
+           class="text-center py-20 text-gray-400">
+        <div class="text-6xl mb-4">🏷️</div>
+        <div class="text-lg font-medium">Không tìm thấy thương hiệu nào</div>
+        <div class="text-sm mt-2">Thử thay đổi bộ lọc hoặc thêm thương hiệu mới</div>
+      </div>
+
+      <!-- Grid -->
+      <div *ngIf="!loading && brands.length > 0"
+           class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+
+        <div *ngFor="let brand of brands; trackBy: trackById"
+             class="border border-gray-200 rounded-xl p-4 hover:shadow-md transition-all group relative"
+             [class.opacity-50]="brand.trang_thai === 'an'"
+             [class.border-gray-100]="brand.trang_thai === 'an'">
+
+          <!-- Badge ẩn -->
+          <div *ngIf="brand.trang_thai === 'an'"
+               class="absolute top-3 right-3 bg-gray-100 text-gray-500 text-xs px-2 py-0.5 rounded-full">
+            Đã ẩn
+          </div>
+
+          <!-- Logo + tên -->
+          <div class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 rounded-xl overflow-hidden bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center text-red-600 font-bold text-sm flex-shrink-0 border border-gray-100">
+              <img *ngIf="getLogoUrl(brand)" [src]="getLogoUrl(brand)" (error)="onImageError($event)"
+                   class="w-full h-full object-cover">
+              <span *ngIf="!getLogoUrl(brand)">{{ getInitials(brand.ten_thuong_hieu) }}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-gray-800 truncate">{{ brand.ten_thuong_hieu }}</div>
+              <div class="text-xs text-gray-400 font-mono truncate">{{ brand.slug }}</div>
+            </div>
+          </div>
+
+          <!-- Mô tả -->
+          <p class="text-xs text-gray-500 line-clamp-2 mb-3 min-h-[2.5rem]">
+            {{ brand.mo_ta || '—' }}
+          </p>
+
+          <!-- Website -->
+          <div *ngIf="brand.website" class="flex items-center gap-1 text-xs text-blue-500 mb-3 truncate">
+            🌐
+            <a [href]="brand.website" target="_blank" class="hover:underline truncate">{{ brand.website }}</a>
+          </div>
+
+          <!-- Thứ tự -->
+          <div class="text-xs text-gray-400 mb-3">
+            Thứ tự: <span class="font-medium text-gray-600">{{ brand.thu_tu_hien_thi }}</span>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex items-center gap-1.5 pt-3 border-t border-gray-100">
+            <button (click)="openDetail(brand.id)"
+                    class="flex-1 text-center text-xs py-1.5 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">
+              👁️ Chi tiết
+            </button>
+            <button (click)="openEdit(brand)"
+                    class="flex-1 text-center text-xs py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors">
+              ✏️ Sửa
+            </button>
+            <button (click)="toggleTrangThai(brand)"
+                    class="px-2 py-1.5 rounded-lg text-xs transition-colors"
+                    [ngClass]="brand.trang_thai === 'hien_thi' ? 'bg-gray-100 text-gray-600 hover:bg-gray-200' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'"
+                    [title]="brand.trang_thai === 'hien_thi' ? 'Ẩn' : 'Hiện'">
+              {{ brand.trang_thai === 'hien_thi' ? '🚫' : '✅' }}
+            </button>
+            <button (click)="xoaBrand(brand)"
+                    class="px-2 py-1.5 rounded-lg text-xs bg-red-50 text-red-600 hover:bg-red-100 transition-colors" title="Xoá">
+              🗑️
+            </button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Pagination -->
+      <div *ngIf="!loading && total > 0"
+           class="flex flex-col sm:flex-row items-center justify-between px-6 py-4 border-t border-gray-100 gap-3">
+        <div class="text-sm text-gray-500">
+          Hiển thị <span class="font-medium">{{ (trang - 1) * gioiHan + 1 }}</span>–<span class="font-medium">{{ trang * gioiHan > total ? total : trang * gioiHan }}</span>
+          trong <span class="font-semibold text-gray-700">{{ total }}</span> thương hiệu
+        </div>
+        <div *ngIf="totalPages > 1" class="flex items-center gap-1">
+          <button (click)="changePage(1)" [disabled]="trang === 1"
+                  class="px-2.5 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">«</button>
+          <button (click)="changePage(trang - 1)" [disabled]="trang === 1"
+                  class="px-3 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">‹</button>
+          <button *ngFor="let pg of pages" (click)="changePage(pg)"
+                  [ngClass]="pg === trang ? 'bg-red-700 text-white border-red-700' : 'border-gray-200 hover:bg-gray-50 text-gray-700'"
+                  class="px-3 py-1.5 rounded-lg text-sm border transition-colors font-medium">{{ pg }}</button>
+          <button (click)="changePage(trang + 1)" [disabled]="trang === totalPages"
+                  class="px-3 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">›</button>
+          <button (click)="changePage(totalPages)" [disabled]="trang === totalPages"
+                  class="px-2.5 py-1.5 rounded-lg text-sm border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed">»</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL THÊM / SỬA THƯƠNG HIỆU                             -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showForm"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.55)" (click.self)="closeForm()">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
+
+    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100">
+      <h3 class="text-lg font-bold text-gray-800">
+        {{ isEditing ? '✏️ Sửa Thương Hiệu' : '➕ Thêm Thương Hiệu' }}
+      </h3>
+      <button (click)="closeForm()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">×</button>
+    </div>
+
+    <div class="p-6 space-y-4">
+
+      <!-- Tên thương hiệu -->
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">
+          Tên thương hiệu <span class="text-red-500">*</span>
+        </label>
+        <input [(ngModel)]="form.ten_thuong_hieu" placeholder="VD: Nghệ nhân Nguyễn Văn Minh"
+               class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+      </div>
+
+      <!-- Mô tả -->
+      <div>
+        <label class="block text-xs font-medium text-gray-600 mb-1">Mô tả</label>
+        <textarea [(ngModel)]="form.mo_ta" rows="3" placeholder="Mô tả ngắn về thương hiệu..."
+                  class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300 resize-none"></textarea>
+      </div>
+
+      <!-- Logo + Website -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Đường dẫn Logo</label>
+          <input [(ngModel)]="form.logo" placeholder="/images/thuong_hieu/logo.jpg"
+                 class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Website</label>
+          <input [(ngModel)]="form.website" placeholder="https://example.com"
+                 class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+      </div>
+
+      <!-- Trạng thái + Thứ tự -->
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Trạng thái</label>
+          <select [(ngModel)]="form.trang_thai"
+                  class="w-full border border-gray-200 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+            <option value="hien_thi">✅ Hiển thị</option>
+            <option value="an">🚫 Ẩn</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-600 mb-1">Thứ tự hiển thị</label>
+          <input [(ngModel)]="form.thu_tu_hien_thi" type="number" min="0" placeholder="0"
+                 class="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-red-300">
+        </div>
+      </div>
+
+      <!-- Preview logo -->
+      <div *ngIf="form.logo" class="flex items-center gap-3 p-3 bg-gray-50 rounded-xl">
+        <img [src]="form.logo.startsWith('http') ? form.logo : 'http://localhost:3000' + form.logo"
+             (error)="onImageError($event)"
+             class="w-12 h-12 rounded-lg object-cover border border-gray-200">
+        <div class="text-xs text-gray-500">Xem trước logo</div>
+      </div>
+
+    </div>
+
+    <div class="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
+      <button (click)="closeForm()"
+              class="px-5 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition-colors">Huỷ</button>
+      <button (click)="submitForm()"
+              [disabled]="loadingSubmit || !form.ten_thuong_hieu.trim()"
+              class="px-6 py-2 bg-red-700 text-white rounded-lg text-sm hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 transition-colors">
+        <span *ngIf="loadingSubmit" class="animate-spin">⏳</span>
+        {{ isEditing ? 'Lưu thay đổi' : 'Thêm thương hiệu' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- MODAL CHI TIẾT THƯƠNG HIỆU                               -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showDetail"
+     class="fixed inset-0 z-50 flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.55)" (click.self)="closeDetail()">
+
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col">
+
+    <div class="flex justify-between items-center px-6 py-4 border-b border-gray-100 flex-shrink-0">
+      <h3 class="text-lg font-bold text-gray-800">Chi Tiết Thương Hiệu</h3>
+      <button (click)="closeDetail()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100">×</button>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loadingDetail" class="flex-1 flex items-center justify-center p-10">
+      <div class="text-center">
+        <div class="animate-spin text-5xl mb-4">⏳</div>
+        <div class="text-gray-400 text-sm">Đang tải...</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div *ngIf="!loadingDetail && selectedBrand" class="flex-1 overflow-y-auto p-6 space-y-5">
+
+      <!-- Header -->
+      <div class="flex items-center gap-4">
+        <div class="w-20 h-20 rounded-2xl overflow-hidden bg-gradient-to-br from-red-100 to-red-200 flex items-center justify-center text-red-600 font-bold text-2xl flex-shrink-0 border border-gray-100">
+          <img *ngIf="getLogoUrl(selectedBrand)" [src]="getLogoUrl(selectedBrand)" (error)="onImageError($event)"
+               class="w-full h-full object-cover">
+          <span *ngIf="!getLogoUrl(selectedBrand)">{{ getInitials(selectedBrand.ten_thuong_hieu) }}</span>
+        </div>
+        <div>
+          <h4 class="text-xl font-bold text-gray-800">{{ selectedBrand.ten_thuong_hieu }}</h4>
+          <div class="text-sm text-gray-400 font-mono mt-0.5">{{ selectedBrand.slug }}</div>
+          <span class="inline-block mt-1 px-2.5 py-0.5 rounded-full text-xs font-medium"
+                [ngClass]="selectedBrand.trang_thai === 'hien_thi' ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'">
+            {{ selectedBrand.trang_thai === 'hien_thi' ? '✅ Hiển thị' : '🚫 Đã ẩn' }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Thống kê sản phẩm -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="bg-blue-50 rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-blue-600">{{ selectedBrand.tongSanPham ?? 0 }}</div>
+          <div class="text-xs text-gray-500 mt-1">Tổng sản phẩm</div>
+        </div>
+        <div class="bg-emerald-50 rounded-xl p-4 text-center">
+          <div class="text-2xl font-bold text-emerald-600">{{ selectedBrand.sanPhamHienThi ?? 0 }}</div>
+          <div class="text-xs text-gray-500 mt-1">Đang hiển thị</div>
+        </div>
+      </div>
+
+      <!-- Thông tin chi tiết -->
+      <div class="bg-gray-50 rounded-xl p-4 space-y-3 text-sm">
+        <div *ngIf="selectedBrand.mo_ta" class="space-y-1">
+          <span class="text-gray-400 text-xs font-medium uppercase tracking-wide">Mô tả</span>
+          <p class="text-gray-700">{{ selectedBrand.mo_ta }}</p>
+        </div>
+        <div *ngIf="selectedBrand.website" class="flex gap-2">
+          <span class="text-gray-400 w-20 flex-shrink-0">Website:</span>
+          <a [href]="selectedBrand.website" target="_blank" class="text-blue-600 hover:underline truncate">{{ selectedBrand.website }}</a>
+        </div>
+        <div class="flex gap-2">
+          <span class="text-gray-400 w-20 flex-shrink-0">Thứ tự:</span>
+          <span class="font-medium text-gray-700">{{ selectedBrand.thu_tu_hien_thi }}</span>
+        </div>
+        <div *ngIf="selectedBrand.logo" class="flex gap-2">
+          <span class="text-gray-400 w-20 flex-shrink-0">Logo:</span>
+          <span class="text-gray-600 font-mono text-xs truncate">{{ selectedBrand.logo }}</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="flex gap-3 flex-wrap">
+        <button (click)="openEdit(selectedBrand); closeDetail()"
+                class="flex-1 bg-amber-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-amber-600 transition-colors text-center">
+          ✏️ Sửa thông tin
+        </button>
+        <button (click)="toggleTrangThai(selectedBrand)"
+                class="px-4 py-2 rounded-lg text-sm transition-colors"
+                [ngClass]="selectedBrand.trang_thai === 'hien_thi' ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'">
+          {{ selectedBrand.trang_thai === 'hien_thi' ? '🚫 Ẩn' : '✅ Hiện' }}
+        </button>
+        <button (click)="xoaBrand(selectedBrand)"
+                class="px-4 py-2 rounded-lg text-sm bg-red-100 text-red-700 hover:bg-red-200 transition-colors">
+          🗑️ Xoá
+        </button>
+      </div>
+
+    </div>
+
+    <div class="px-6 py-4 border-t border-gray-100 flex justify-end flex-shrink-0">
+      <button (click)="closeDetail()"
+              class="px-6 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-50 transition-colors">
+        Đóng
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- CONFIRM DIALOG                                            -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="showConfirm"
+     class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+     style="background: rgba(0,0,0,0.5)">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-7 text-center">
+    <div class="text-5xl mb-4">
+      {{ confirmData?.type === 'danger' ? '🗑️' : '⚠️' }}
+    </div>
+    <h3 class="text-lg font-bold text-gray-800 mb-2">{{ confirmData?.title }}</h3>
+    <p class="text-sm text-gray-500 mb-6">{{ confirmData?.message }}</p>
+    <div class="flex gap-3 justify-center">
+      <button (click)="cancelConfirm()"
+              class="px-5 py-2.5 border border-gray-300 text-gray-600 rounded-xl text-sm hover:bg-gray-50">Huỷ</button>
+      <button (click)="doConfirm()"
+              class="px-5 py-2.5 text-white rounded-xl text-sm transition-colors"
+              [ngClass]="confirmData?.type === 'danger' ? 'bg-red-700 hover:bg-red-800' : 'bg-amber-500 hover:bg-amber-600'">
+        Xác nhận
+      </button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════ -->
+<!-- TOAST NOTIFICATION                                        -->
+<!-- ══════════════════════════════════════════════════════════ -->
+<div *ngIf="toast.show"
+     class="fixed bottom-6 right-6 z-[70] flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-medium max-w-sm"
+     [ngClass]="toast.type === 'success' ? 'bg-emerald-600' : 'bg-red-600'">
+  <span class="text-lg flex-shrink-0">{{ toast.type === 'success' ? '✅' : '❌' }}</span>
+  <span>{{ toast.message }}</span>
+</div>

@@ -1,0 +1,86 @@
+<section class="bg-gradient-to-b from-white to-neutral-50 py-10 md:py-12">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+    <!-- HEADER -->
+    <div class="mb-8 text-center md:mb-10">
+      <h2 class="mb-3 text-2xl font-bold text-neutral-800 md:text-3xl">
+        Danh mục nhạc cụ
+      </h2>
+      <div class="mx-auto mb-4 h-1 w-24 bg-red-600"></div>
+      <p class="mx-auto max-w-2xl text-sm text-neutral-600 md:text-base">
+        Những nhạc cụ truyền thống đặc sắc của Việt Nam
+      </p>
+    </div>
+
+    <!-- LOADING -->
+    <div *ngIf="isLoading" class="py-10 text-center">
+      <div class="mx-auto h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-red-800"></div>
+      <p class="mt-4 text-neutral-600">Đang tải danh mục...</p>
+    </div>
+
+    <!-- ERROR -->
+    <div *ngIf="error" class="py-10 text-center text-red-600">
+      {{ error }}
+    </div>
+
+    <!-- LIST -->
+    <div *ngIf="!isLoading && !error" class="relative">
+
+      <!-- NAV -->
+      <button
+        *ngIf="categories.length > 1"
+        (click)="prevCategories()"
+        class="absolute left-0 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/95 p-3 shadow-lg transition hover:bg-white md:flex">
+        ←
+      </button>
+
+      <button
+        *ngIf="categories.length > 1"
+        (click)="nextCategories()"
+        class="absolute right-0 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/95 p-3 shadow-lg transition hover:bg-white md:flex">
+        →
+      </button>
+
+      <!-- TRACK -->
+      <div
+        #categoryTrack
+        class="category-track flex gap-4 overflow-x-auto px-1 pb-2 scroll-smooth">
+
+        <!-- ITEM -->
+        <div
+          *ngFor="let cat of categories"
+          (click)="goToCategory(cat.slug)"
+          class="group min-w-[240px] flex-shrink-0 cursor-pointer sm:min-w-[260px] lg:min-w-[280px]">
+
+          <!-- CARD -->
+          <div class="category-card flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-red-200 hover:shadow-lg">
+
+            <!-- ICON -->
+            <div class="mb-4">
+              <span class="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-3xl transition-all duration-300 group-hover:scale-110 group-hover:bg-red-100">
+                {{ getCategoryIcon(cat.tenDanhMuc) }}
+              </span>
+            </div>
+
+            <!-- NAME -->
+            <h3 class="mb-2 min-h-[3.5rem] text-lg font-semibold text-neutral-800 transition-colors group-hover:text-red-700">
+              {{ cat.tenDanhMuc }}
+            </h3>
+
+            <!-- DESC (CHỈ FIX Ở ĐÂY) -->
+            <p
+              class="mx-auto max-w-[200px] line-clamp-1 text-sm text-neutral-500 text-center leading-snug"
+              [title]="cat.moTa">
+              {{ cat.moTa || 'Nhạc cụ truyền thống Việt Nam' }}
+            </p>
+
+            <!-- LINE -->
+            <div class="mx-auto mt-3 h-1 w-0 bg-red-500 transition-all duration-300 group-hover:w-2/3"></div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>

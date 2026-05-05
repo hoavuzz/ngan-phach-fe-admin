@@ -1,0 +1,78 @@
+<div class="p-6">
+
+  <h2 class="text-2xl font-bold mb-4">Quản lý Bình Luận</h2>
+
+  <table class="w-full bg-white shadow rounded">
+
+    <thead class="bg-gray-100">
+      <tr>
+        <th class="p-3 text-left">ID</th>
+        <th class="p-3 text-left">Người dùng</th>
+        <th class="p-3 text-left">Sản phẩm</th>
+        <th class="p-3 text-left">Nội dung</th>
+        <th class="p-3 text-left">Ngày</th>
+        <th class="p-3 text-left">Trạng thái</th>
+        <th class="p-3 text-left">Action</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      <tr *ngFor="let c of comments" class="border-t">
+
+        <td class="p-3">{{c.id}}</td>
+
+        <td class="p-3">
+          {{c.NguoiDung?.hoTen}}
+        </td>
+
+        <td class="p-3">
+          {{c.SanPham?.tenSanPham}}
+        </td>
+
+        <td class="p-3">
+          {{c.noiDung}}
+        </td>
+
+        <td class="p-3">
+          {{c.ngayTao | date:'short'}}
+        </td>
+
+        <td class="p-3">
+
+          <span *ngIf="c.daDuyet" class="text-green-600 font-semibold">
+            Đã duyệt
+          </span>
+
+          <span *ngIf="!c.daDuyet" class="text-orange-600 font-semibold">
+            Chờ duyệt
+          </span>
+
+        </td>
+
+        <td class="p-3 flex gap-2">
+
+          <button
+            *ngIf="!c.daDuyet"
+            (click)="approveComment(c.id)"
+            class="bg-green-600 text-white px-3 py-1 rounded"
+          >
+            Duyệt
+          </button>
+
+          <button
+            (click)="deleteComment(c.id)"
+            class="bg-red-600 text-white px-3 py-1 rounded"
+          >
+            Xóa
+          </button>
+
+        </td>
+
+      </tr>
+
+    </tbody>
+
+  </table>
+
+</div>

@@ -1,0 +1,157 @@
+<header class="relative z-50 border-b border-amber-200 bg-white">
+
+  <!-- Topbar -->
+  <div class="bg-amber-800 text-amber-50 text-sm">
+    <div class="max-w-7xl mx-auto px-6 py-2 flex justify-between">
+      <div class="flex gap-6 items-center">
+        <span class="flex items-center gap-2">
+          <i class="fa-solid fa-phone"></i>
+          Hotline: 0123 456 789
+        </span>
+        <span class="flex items-center gap-2">
+          <i class="fa-solid fa-envelope"></i>
+          Email: contact@nhaccutruyenthong.vn
+        </span>
+      </div>
+      <div class="flex gap-4 items-center">
+        <ng-container *ngIf="!user">
+          <a routerLink="/login" class="hover:text-amber-200 cursor-pointer flex items-center gap-1 transition">
+            <i class="fa-regular fa-user"></i>
+            Đăng nhập
+          </a>
+          <a routerLink="/register" class="hover:text-amber-200 cursor-pointer transition">
+            Đăng ký
+          </a>
+        </ng-container>
+        <ng-container *ngIf="user">
+          <a routerLink="/trang-ca-nhan" class="hover:text-amber-200 flex items-center gap-2">
+            <i class="fa-solid fa-user"></i>
+            Xin chào, {{ user.hoTen }}
+          </a>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main header -->
+  <div class="max-w-7xl mx-auto px-6 py-4 flex items-center gap-10">
+    <div class="flex-shrink-0">
+      <a routerLink="/">
+        <img src="images/logo.png" alt="Nhac Cu Dan Toc" class="h-20 w-auto object-contain" />
+      </a>
+    </div>
+
+    <div class="flex-1 relative search-container">
+      <form (ngSubmit)="onSearch($event)" role="search" class="relative flex border border-amber-300 rounded-xl overflow-hidden shadow-sm">
+        <input
+          type="search"
+          [(ngModel)]="searchKeyword"
+          name="searchKeyword"
+          placeholder="Tìm kiếm sản phẩm..."
+          (input)="onSearchInput()"
+          (focus)="onFocus()"
+          autocomplete="off"
+          class="flex-1 px-4 py-3 pl-10 outline-none focus:ring-2 focus:ring-amber-600"
+        />
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-amber-600"></i>
+
+        <div *ngIf="isLoadingSuggestions" class="absolute right-20 top-1/2 -translate-y-1/2">
+          <i class="fa-solid fa-circle-notch fa-spin text-amber-600"></i>
+        </div>
+
+        <button type="submit" class="px-8 bg-amber-800 text-white hover:bg-amber-900 transition">
+          Tìm kiếm
+        </button>
+      </form>
+
+      <div *ngIf="showSuggestions && suggestions.length > 0"
+           class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-96 overflow-y-auto">
+        <ul>
+          <li *ngFor="let suggestion of suggestions"
+              (click)="selectSuggestion(suggestion)"
+              class="px-4 py-3 hover:bg-amber-50 cursor-pointer transition flex items-center gap-3 border-b border-gray-100 last:border-0">
+            <i class="fa-solid fa-search text-gray-400"></i>
+            <div class="flex-1">
+              <div class="text-gray-800 font-medium">{{ suggestion.tenSanPham }}</div>
+              <div class="text-xs text-gray-500 mt-0.5">Sản phẩm</div>
+            </div>
+            <i class="fa-solid fa-arrow-right text-gray-400 text-sm"></i>
+          </li>
+        </ul>
+      </div>
+
+      <div *ngIf="showSuggestions && !isLoadingSuggestions && suggestions.length === 0 && searchKeyword.trim().length > 0"
+           class="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+        <div class="px-4 py-3 text-gray-500 text-center">
+          <i class="fa-solid fa-search text-gray-300 mr-2"></i>
+          Không tìm thấy sản phẩm nào cho "{{ searchKeyword }}"
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-8 text-sm text-amber-900">
+      <a routerLink="/yeu-thich" class="hover:text-amber-700 flex items-center gap-2 cursor-pointer transition">
+        <i class="fa-regular fa-heart text-xl"></i>
+        <span>Yêu thích</span>
+      </a>
+
+      <a routerLink="/gio-hang" routerLinkActive="text-amber-700" class="relative hover:text-amber-700 flex items-center gap-2 cursor-pointer transition">
+        <i class="fa-solid fa-cart-shopping text-xl"></i>
+        <span>Giỏ hàng</span>
+        <span class="absolute -top-2 -right-3 text-xs bg-amber-800 text-white px-2 py-0.5 rounded-full min-w-[20px] text-center">
+          {{ cartCount > 99 ? '99+' : cartCount }}
+        </span>
+      </a>
+    </div>
+  </div>
+
+  <nav class="relative z-50 bg-white">
+    <div class="max-w-7xl mx-auto px-6">
+      <ul class="flex items-center gap-8 text-lg font-medium text-neutral-800 ml-10">
+        <li class="py-3 hover:text-black cursor-pointer transition">
+          <a routerLink="/">Trang chủ</a>
+        </li>
+        <li class="relative group py-3 cursor-pointer">
+          <div class="flex items-center gap-1 hover:text-black transition">
+            Thương hiệu
+            <i class="fa-solid fa-chevron-down text-base mt-[2px]"></i>
+          </div>
+          <div class="absolute left-0 top-full z-[70] mt-2 w-56 bg-white shadow-lg rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+            <ul class="py-3 text-base text-neutral-600">
+              <li class="px-5 py-2 hover:bg-neutral-100 hover:text-black transition cursor-pointer">Nghe nhan A</li>
+              <li class="px-5 py-2 hover:bg-neutral-100 hover:text-black transition cursor-pointer">Nghe nhan B</li>
+              <li class="px-5 py-2 hover:bg-neutral-100 hover:text-black transition cursor-pointer">Bo suu tap truyen thong</li>
+            </ul>
+          </div>
+        </li>
+        <li class="relative group py-3 cursor-pointer">
+          <div class="flex items-center gap-1 hover:text-black transition">
+            Danh mục
+            <i class="fa-solid fa-chevron-down text-base mt-[2px]"></i>
+          </div>
+          <div class="absolute left-0 top-full z-[70] mt-2 w-56 bg-white shadow-lg rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
+            <ul class="py-3 text-base text-neutral-600">
+              <li
+                *ngFor="let category of categories; trackBy: trackByCategory"
+                class="px-5 py-2 hover:bg-neutral-100 hover:text-black transition cursor-pointer">
+                <a [routerLink]="['/products']" [queryParams]="{ category: category.slug }">
+                  {{ category.tenDanhMuc }}
+                </a>
+              </li>
+            </ul>
+          </div>
+        </li>
+        <li class="py-4 hover:text-black cursor-pointer transition">
+          <a routerLink="/gioi-thieu">Giới thiệu</a>
+        </li>
+        <li class="py-4 hover:text-black cursor-pointer transition">
+          <a routerLink="/lien-he">Liên hệ</a>
+        </li>
+        <li class="py-4 hover:text-black cursor-pointer transition">
+          <a routerLink="/tin-tuc">Tin tức</a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+</header>

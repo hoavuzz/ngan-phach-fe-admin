@@ -1,0 +1,234 @@
+/* Container chính */
+.container {
+  max-width: 1200px;
+  margin: 40px auto;
+  padding: 0 20px;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #333;
+}
+
+/* Bố cục chi tiết sản phẩm (Phần trên) */
+.detail-container {
+  display: flex;
+  gap: 50px;
+  margin-bottom: 60px;
+  align-items: flex-start;
+}
+
+.left {
+  flex: 1;
+  position: sticky;
+  top: 20px;
+}
+
+.left img {
+  width: 100%;
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+  transition: transform 0.3s ease;
+}
+
+.left img:hover {
+  transform: scale(1.02);
+}
+
+.right {
+  flex: 1.2;
+}
+
+/* Thông tin chữ */
+h1 {
+  font-size: 2.5rem;
+  margin-top: 0;
+  margin-bottom: 15px;
+  color: #1a1a1a;
+}
+
+.price {
+  font-size: 2rem;
+  color: #e44d26;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.meta {
+  display: flex;
+  gap: 20px;
+  color: #777;
+  font-size: 0.9rem;
+  margin-bottom: 25px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #eee;
+}
+
+.info p {
+  margin: 12px 0;
+  line-height: 1.6;
+}
+
+.info b {
+  display: inline-block;
+  width: 120px;
+  color: #555;
+}
+
+/* Biến thể sản phẩm */
+h4 {
+  margin-top: 25px;
+  margin-bottom: 10px;
+}
+
+.info button {
+  background: white;
+  padding: 10px 20px;
+  margin: 5px 10px 5px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+
+.info button:hover {
+  border-color: #e44d26 !important;
+  color: #e44d26;
+}
+
+/* Điều khiển số lượng */
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 30px 0;
+}
+
+.quantity input {
+  width: 60px;
+  height: 40px;
+  text-align: center;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 1rem;
+}
+
+.quantity button {
+  width: 40px;
+  height: 40px;
+  background: #f4f4f4;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.stock {
+  margin-left: 15px;
+  color: #888;
+  font-size: 0.9rem;
+}
+
+/* Nút thêm vào giỏ hàng */
+.right > button {
+  width: 100%;
+  padding: 18px;
+  background: #1a1a1a;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.right > button:hover {
+  background: #333;
+}
+
+/* Các Section bên dưới (Mô tả & Bình luận) */
+.description-section, .comment-section {
+  padding: 40px 0;
+  border-top: 1px solid #eee;
+}
+
+h2 {
+  font-size: 1.5rem;
+  margin-bottom: 25px;
+}
+
+/* Bình luận */
+.comment {
+  background: #f9f9f9;
+  padding: 20px;
+  border-radius: 10px;
+  margin-bottom: 15px;
+}
+
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.comment-header b {
+  color: #333;
+}
+
+.comment-header span {
+  font-size: 0.85rem;
+  color: #999;
+}
+
+/* Sản phẩm liên quan */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 25px;
+  margin-top: 20px;
+}
+
+.product-card {
+  text-align: center;
+  padding: 15px;
+  border-radius: 10px;
+  transition: box-shadow 0.3s;
+}
+
+.product-card:hover {
+  box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+}
+
+.product-card img {
+  width: 100%;
+  aspect-ratio: 1/1;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.product-card h4 {
+  font-size: 1rem;
+  margin: 10px 0 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-card p {
+  color: #e44d26;
+  font-weight: 600;
+}
+
+/* Responsive cho điện thoại */
+@media (max-width: 768px) {
+  .detail-container {
+    flex-direction: column;
+  }
+  
+  .left, .right {
+    flex: unset;
+    width: 100%;
+  }
+
+  h1 {
+    font-size: 1.8rem;
+  }
+}

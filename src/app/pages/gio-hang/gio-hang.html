@@ -1,0 +1,301 @@
+﻿<main class="bg-neutral-50 min-h-screen py-10">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="flex items-center gap-2 text-sm text-gray-500 mb-8">
+      <a routerLink="/" class="hover:text-red-800 transition">Trang chủ</a>
+      <span>/</span>
+      <span class="text-gray-800 font-medium">Giỏ hàng</span>
+    </div>
+
+    <div *ngIf="isLoading" class="text-center py-20">
+      <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-4 border-b-4 border-red-800"></div>
+      <p class="mt-4 text-gray-600">Đang tải giỏ hàng...</p>
+    </div>
+
+    <div *ngIf="!isLoading && cartItems.length === 0" class="text-center py-20 bg-white rounded-xl shadow-sm">
+      <svg class="w-24 h-24 mx-auto text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.5"
+          d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-1.5 6M17 13l1.5 6M9 21h6M12 15v6"></path>
+      </svg>
+      <p class="text-gray-500 text-lg mb-4">Giỏ hàng của bạn đang trống</p>
+      <a routerLink="/" class="inline-block bg-red-800 text-white px-6 py-3 rounded-lg hover:bg-red-900 transition">
+        Tiếp tục mua sắm
+      </a>
+    </div>
+
+    <div *ngIf="!isLoading && cartItems.length > 0" class="grid lg:grid-cols-3 gap-8">
+      <div class="lg:col-span-2 space-y-4">
+        <div class="bg-white rounded-xl shadow-sm p-4 flex items-center justify-between">
+          <label class="flex items-center gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              class="w-4 h-4 accent-red-800"
+              [checked]="isAllSelected()"
+              (change)="toggleSelectAll($event)"
+              [disabled]="hasLoadingItems || cartItems.length === 0" />
+            <span class="font-medium text-gray-700">
+              Chọn tất cả ({{ totalItems }} sản phẩm)
+            </span>
+          </label>
+          <button
+            (click)="removeSelected()"
+            [disabled]="!hasSelectedItems()"
+            class="text-sm text-red-800 hover:text-red-900 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Xóa đã chọn
+          </button>
+        </div>
+
+        <div *ngFor="let item of cartItems; trackBy: trackById" class="bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition">
+          <div *ngIf="item.loading" class="flex gap-5">
+            <div class="w-28 h-28 bg-neutral-100 rounded-lg animate-pulse"></div>
+            <div class="flex-1 space-y-3">
+              <div class="h-5 bg-neutral-100 rounded animate-pulse w-3/4"></div>
+              <div class="h-4 bg-neutral-100 rounded animate-pulse w-1/2"></div>
+              <div class="h-6 bg-neutral-100 rounded animate-pulse w-1/3"></div>
+            </div>
+          </div>
+
+          <div *ngIf="!item.loading" class="flex gap-5">
+            <input
+              type="checkbox"
+              class="w-4 h-4 accent-red-800 mt-1"
+              [(ngModel)]="item.selected"
+              (change)="toggleSelect(item)" />
+
+            <div class="w-28 h-28 bg-neutral-100 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+              <img
+                [src]="item.hinh"
+                [alt]="item.ten"
+                class="object-cover w-full h-full"
+                loading="lazy"
+                (error)="onImageError($event)" />
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-semibold text-gray-800 line-clamp-2 break-words">
+                    {{ item.ten }}
+                  </h3>
+
+                  <div *ngIf="item.tenSanPham && item.tenBienThe" class="text-xs text-gray-400 mt-1">
+                    <span>Loại: {{ item.tenBienThe }}</span>
+                  </div>
+
+                  <p class="text-xs text-gray-400 mt-1" *ngIf="item.maBienThe">
+                    Mã: {{ item.maBienThe }}
+                  </p>
+
+                  <p class="text-xs text-red-500 mt-1" *ngIf="item.tonKho && getRemainingStock(item) <= 5">
+                    Sắp hết hàng: còn {{ getRemainingStock(item) }} sản phẩm
+                  </p>
+                  <p class="text-xs text-gray-400 mt-1" *ngIf="item.tonKho && getRemainingStock(item) > 5">
+                    Còn lại: {{ getRemainingStock(item) }} sản phẩm
+                  </p>
+                  <p class="text-xs text-orange-500 mt-1" *ngIf="!item.tonKho || getRemainingStock(item) === 0">
+                    Tạm hết hàng
+                  </p>
+
+                  <div class="flex gap-2 items-center mt-2 flex-wrap">
+                    <span class="text-lg font-bold text-red-800" *ngIf="item.gia > 0">
+                      {{ formatPrice(item.gia) }}
+                    </span>
+                    <span class="text-sm text-gray-400 line-through" *ngIf="item.giaGoc && item.giaGoc > item.gia">
+                      {{ formatPrice(item.giaGoc) }}
+                    </span>
+                    <span class="text-sm text-gray-400" *ngIf="item.gia === 0">
+                      Liên hệ để biết giá
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  (click)="remove(item)"
+                  class="text-gray-300 hover:text-red-800 transition flex-shrink-0"
+                  title="Xoa san pham">
+                  x
+                </button>
+              </div>
+
+              <div class="flex justify-between items-end mt-4 flex-wrap gap-2" *ngIf="item.tonKho > 0">
+                <div class="flex border rounded-lg overflow-hidden">
+                  <button
+                    (click)="decrease(item)"
+                    class="px-3 py-1 hover:bg-gray-100 transition"
+                    [disabled]="item.soluong <= 1">
+                    -
+                  </button>
+
+                  <input
+                    type="number"
+                    [(ngModel)]="item.soluong"
+                    (change)="onCartQuantityChange(item)"
+                    min="1"
+                    [max]="item.tonKho"
+                    class="w-12 text-center border-x outline-none py-1" />
+
+                  <button
+                    (click)="increase(item)"
+                    class="px-3 py-1 hover:bg-gray-100 transition"
+                    [disabled]="item.tonKho && item.soluong >= item.tonKho">
+                    +
+                  </button>
+                </div>
+
+                <div class="text-right">
+                  <p class="text-xs text-gray-400">Tạm tính</p>
+                  <p class="font-bold text-red-800" *ngIf="item.gia > 0">
+                    {{ formatPrice(item.gia * item.soluong) }}
+                  </p>
+                  <p class="text-xs text-gray-400" *ngIf="item.gia === 0">
+                    Chưa có giá
+                  </p>
+                </div>
+              </div>
+
+              <div *ngIf="!item.tonKho || item.tonKho === 0" class="mt-4">
+                <button (click)="remove(item)" class="text-sm text-red-600 hover:text-red-800">
+                  Xóa sản phẩm này
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <a routerLink="/" class="inline-flex items-center gap-2 text-red-800 hover:text-red-900 transition mt-4">
+          Tiếp tục mua sắm
+        </a>
+      </div>
+
+      <div>
+        <div class="bg-white rounded-xl p-6 space-y-4 shadow-sm sticky top-20">
+          <h2 class="font-bold text-lg border-b pb-3">Thông Tin Đơn Hàng</h2>
+
+          <div class="space-y-3 border-b pb-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Voucher phù hợp</label>
+
+              <div
+                *ngIf="subtotal > 0 && eligibleVouchers.length > 0"
+                class="space-y-2 max-h-[16.5rem] overflow-y-auto pr-1">
+                <button
+                  *ngFor="let voucher of eligibleVouchers"
+                  type="button"
+                  (click)="selectVoucher(voucher)"
+                  class="w-full rounded-lg border p-3 text-left transition"
+                  [class.border-red-800]="isVoucherSelected(voucher)"
+                  [class.bg-red-50]="isVoucherSelected(voucher)"
+                  [class.border-gray-200]="!isVoucherSelected(voucher)">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      <p class="font-semibold text-gray-800">{{ voucher.maCode }}</p>
+                      <p class="text-xs text-red-700 mt-1">{{ getVoucherSummary(voucher) }}</p>
+                      <p class="text-xs text-gray-500 mt-1" *ngIf="voucher.moTa">{{ voucher.moTa }}</p>
+                      <p class="text-xs text-gray-400 mt-1">
+                        Don toi thieu {{ formatPrice(voucher.donHangToiThieu) }}
+                        <span *ngIf="voucher.ngayHetHan">
+                          | Het han {{ formatVoucherExpiry(voucher.ngayHetHan) }}
+                        </span>
+                      </p>
+                    </div>
+                    <span class="text-xs font-medium text-red-800 whitespace-nowrap">
+                      {{ isVoucherSelected(voucher) ? 'Dang dung' : 'Chon' }}
+                    </span>
+                  </div>
+                </button>
+              </div>
+
+              <p *ngIf="subtotal <= 0" class="text-xs text-gray-500">
+                Hãy chọn sản phẩm để xem voucher phù hợp.
+              </p>
+
+              <p *ngIf="subtotal > 0 && eligibleVouchers.length === 0" class="text-xs text-gray-500">
+                Chưa có voucher nào phù hợp với giỏ hàng hiện tại.
+              </p>
+            </div>
+
+            <div *ngIf="appliedVoucher" class="rounded-lg bg-green-50 border border-green-200 p-3 text-sm">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="font-medium text-green-700">{{ appliedVoucher.maCode }}</p>
+                  <p class="text-green-600">{{ appliedVoucher.moTa || appliedVoucher.description }}</p>
+                </div>
+                <button
+                  type="button"
+                  (click)="removeVoucher()"
+                  class="text-xs text-green-700 hover:text-green-900">
+                  Bo ma
+                </button>
+              </div>
+            </div>
+
+            <p *ngIf="voucherMessage" class="text-xs text-green-600">{{ voucherMessage }}</p>
+            <p *ngIf="voucherError" class="text-xs text-red-600">{{ voucherError }}</p>
+          </div>
+
+          <div class="space-y-2 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-600">Tạm tính ({{ totalItems }} sản phẩm)</span>
+              <span class="font-medium">{{ formatPrice(subtotal) }}</span>
+            </div>
+
+            <div class="flex justify-between text-red-800" *ngIf="discount > 0">
+              <span>Giảm giá voucher</span>
+              <span>-{{ formatPrice(discount) }}</span>
+            </div>
+
+            <div class="flex justify-between text-gray-600" *ngIf="hasLoadingItems">
+              <span>Đang tải giá...</span>
+              <span class="animate-pulse">...</span>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center pt-3 border-t">
+            <span class="font-bold text-lg">Tổng cộng</span>
+            <span class="font-bold text-2xl text-red-800">
+              {{ formatPrice(total) }}
+            </span>
+          </div>
+
+          <div class="text-xs text-gray-400 border-t pt-3">
+            <p class="mb-1" [class.text-green-600]="subtotal >= 500000">
+              {{ subtotal >= 500000 ? 'Đạt mức' : 'Cần thêm' }} miễn phí vận chuyển cho đơn hàng từ 500.000d
+              <span *ngIf="subtotal < 500000" class="block mt-1">
+                Cần thêm {{ formatPrice(500000 - subtotal) }} để được miễn phí vận chuyển
+              </span>
+            </p>
+            <p>Giao hàng toàn quốc từ 2-5 ngày</p>
+          </div>
+
+          <button
+            (click)="checkout()"
+            [disabled]="!hasSelectedItems() || hasLoadingItems || subtotal === 0"
+            class="w-full bg-red-800 text-white py-3 rounded-lg font-semibold hover:bg-red-900 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            Thanh toán
+          </button>
+
+          <button
+            (click)="clearCart()"
+            [disabled]="hasLoadingItems || cartItems.length === 0"
+            class="w-full border border-gray-300 text-gray-600 py-2 rounded-lg hover:bg-gray-50 transition text-sm disabled:opacity-50">
+            Xóa toàn bộ giỏ hàng
+          </button>
+
+          <div class="text-center text-xs text-gray-400 pt-3">
+            <p *ngIf="!cartService.isLoggedIn()">
+              Đã có tài khoản? <a routerLink="/login" class="text-red-800">Đăng nhập</a>
+            </p>
+            <p *ngIf="cartService.isLoggedIn()" class="text-green-600">
+              Đã đăng nhập
+            </p>
+            <p class="mt-2">
+              <a routerLink="/lien-he" class="hover:text-red-800">Liên hệ</a> nếu cần hỗ trợ
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
